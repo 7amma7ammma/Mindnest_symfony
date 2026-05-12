@@ -1,0 +1,266 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Therapy Sessions{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('assets/css/session-experience.css') }}?v=therapy-session-20260422">
+{% endblock %}
+
+{% block body %}
+<style>
+
+.session-card.status-missed { --card-accent:#f59e0b; }
+.status-missed { background:#fef3c7;color:#92400e; }
+/* ── Page layout ── */
+.sessions-page { display:flex;flex-direction:column;gap:1.5rem; }
+
+/* ── Topbar ── */
+.page-topbar { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem; }
+.topbar-actions { display:flex;gap:.6rem;flex-wrap:wrap; }
+
+/* ── Countdown banner ── */
+.countdown-banner {
+    display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;
+    background:linear-gradient(135deg,#eff6ff,#dbeafe);
+    border:1px solid #93c5fd;border-left:4px solid #3b82f6;border-radius:12px;
+}
+.countdown-body { flex:1;display:flex;flex-direction:column;gap:.15rem; }
+.countdown-label { font-size:.83rem;color:#1e40af; }
+.countdown-timer { font-size:1.05rem;font-weight:700;color:#1d4ed8; }
+.countdown-timer.is-soon { color:#dc2626;animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.6} }
+
+/* ── Stats row ── */
+.stats-row { display:flex;gap:.6rem;flex-wrap:wrap; }
+.stat-chip {
+    padding:.35rem .85rem;border-radius:20px;font-size:.78rem;font-weight:600;
+    background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;
+}
+
+/* ── Filters ── */
+.filters-panel { background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1rem 1.25rem; }
+.filter-toolbar { display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end; }
+.field-group { display:flex;flex-direction:column;gap:.3rem;min-width:130px; }
+.field-group label { font-size:.73rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em; }
+.field-group input,.field-group select {
+    padding:.4rem .7rem;border:1px solid #cbd5e1;border-radius:7px;
+    font-size:.83rem;background:#fff;color:#1e293b;
+}
+.field-group input:focus,.field-group select:focus { outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px #bfdbfe; }
+
+/* ── Section header ── */
+.section-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem; }
+
+/* ── Card grid ── */
+.sessions-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:1.1rem;
+}
+
+/* ── Session card ── */
+.session-card {
+    background:#fff;border:1px solid #e2e8f0;border-radius:14px;
+    padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.85rem;
+    transition:box-shadow .18s,transform .18s;
+    position:relative;overflow:hidden;
+}
+.session-card:hover { box-shadow:0 6px 24px rgba(0,0,0,.09);transform:translateY(-2px); }
+.session-card::before {
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--card-accent,#3b82f6);border-radius:14px 14px 0 0;
+}
+.session-card.status-scheduled  { --card-accent:#3b82f6; }
+.session-card.status-completed  { --card-accent:#10b981; }
+.session-card.status-cancelled  { --card-accent:#ef4444; }
+
+/* Card header */
+.card-header { display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem; }
+.card-id { font-size:.72rem;font-weight:700;color:#94a3b8;letter-spacing:.05em; }
+.status-pill {
+    padding:.22rem .7rem;border-radius:20px;font-size:.72rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.04em;
+}
+.status-scheduled { background:#dbeafe;color:#1d4ed8; }
+.status-completed { background:#d1fae5;color:#065f46; }
+.status-cancelled { background:#fee2e2;color:#991b1b; }
+
+/* Therapist name */
+.card-therapist { font-size:.97rem;font-weight:700;color:#0f172a;line-height:1.3; }
+
+/* Meta row */
+.card-meta { display:flex;flex-wrap:wrap;gap:.4rem; }
+.meta-chip {
+    display:inline-flex;align-items:center;gap:.3rem;
+    padding:.22rem .65rem;background:#f8fafc;border:1px solid #e2e8f0;
+    border-radius:6px;font-size:.76rem;color:#475569;font-weight:500;
+}
+
+/* Price */
+.card-price { display:flex;flex-direction:column;gap:1px; }
+.price-tnd { font-size:.9rem;font-weight:700;color:#1e40af; }
+.price-usd { font-size:.73rem;color:#94a3b8; }
+
+/* Actions */
+.card-actions { display:flex;gap:.45rem;flex-wrap:wrap;margin-top:auto;padding-top:.6rem;border-top:1px solid #f1f5f9; }
+.btn-xs {
+    padding:.28rem .75rem;border-radius:7px;font-size:.76rem;font-weight:600;
+    cursor:pointer;border:none;text-decoration:none;display:inline-flex;align-items:center;gap:.3rem;
+    transition:background .15s,transform .1s;
+}
+.btn-xs:hover { transform:translateY(-1px); }
+.btn-view    { background:#f1f5f9;color:#334155; }
+.btn-view:hover { background:#e2e8f0; }
+.btn-reschedule { background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe; }
+.btn-reschedule:hover { background:#dbeafe; }
+.btn-cancel  { background:#fff0f0;color:#dc2626;border:1px solid #fecaca; }
+.btn-cancel:hover { background:#fee2e2; }
+.btn-feedback { background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0; }
+.btn-feedback:hover { background:#dcfce7; }
+
+/* Empty state */
+.empty-state { text-align:center;padding:3rem 1rem;color:#94a3b8; }
+.empty-state p { margin-bottom:1rem;font-size:.95rem; }
+
+/* Surface card utility */
+.surface-card { background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.25rem 1.5rem; }
+</style>
+
+<div class="sessions-page">
+
+    {# ── Topbar ── #}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">Therapy Sessions</h1>
+            <p class="section-subtitle">Track appointments, update your schedule, and leave feedback after completed sessions.</p>
+        </div>
+        <div class="topbar-actions">
+            <a href="{{ path('front_feedback_index') }}" class="btn-secondary">View Feedback</a>
+            <a href="{{ path('front_session_new') }}" class="btn-primary">+ Book Session</a>
+        </div>
+    </section>
+
+    {# ── Countdown ── #}
+    {% if next_session %}
+        {% include 'front_office/therapy_session/_countdown_banner.html.twig' with {
+            session: next_session,
+            label: 'Next session with ' ~ (next_session.psychologist ? next_session.psychologist.name : 'your therapist'),
+            prefix: 'Next session in',
+            view_href: path('front_session_show', {id: next_session.id})
+        } only %}
+    {% endif %}
+
+    {# ── Stats ── #}
+    <div class="stats-row">
+        <span class="stat-chip">📋 {{ stats.total }} total</span>
+        <span class="stat-chip">🔵 {{ stats.scheduled }} scheduled</span>
+        <span class="stat-chip">✅ {{ stats.completed }} completed</span>
+        <span class="stat-chip">⚠️ {{ stats.missed }} missed</span>    </div>
+
+    {# ── Filters ── #}
+    {% include 'shared/session_experience_panel.html.twig' with {
+        scope: 'patient',
+        kicker: 'Patient Smart View',
+        subtitle: 'Explore your therapy timeline with live search, visible feedback signals, and a drag-and-drop calendar for quick rescheduling.',
+        search_placeholder: 'Search therapists',
+        show_patient_filter: false,
+        show_therapist_filter: true,
+        initial_filters: {
+            q: '',
+            therapist: filters.therapist,
+            status: filters.status,
+            date_from: filters.date_from,
+            date_to: filters.date_to,
+            sort: filters.sort,
+            dir: filters.dir,
+            feedback: ''
+        }
+    } only %}
+
+
+
+    {# ── Cards ── #}
+    <section class="surface-card">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Your Sessions</h2>
+                <p class="section-subtitle">{{ sessions|length }} appointment{{ sessions|length != 1 ? 's' : '' }} matched your filters.</p>
+            </div>
+        </div>
+
+        {% if sessions is empty %}
+            <div class="empty-state">
+                <p>No sessions matched those filters.</p>
+                <a href="{{ path('front_session_new') }}" class="btn-primary">Book your first session</a>
+            </div>
+        {% else %}
+            <div class="sessions-grid">
+                {% for session in sessions %}
+                <article class="session-card status-{{ session.sessionStatus|lower }}">
+
+                    {# Header #}
+                    <div class="card-header">
+                        <span class="card-id">#{{ session.id }}</span>
+                        <span class="status-pill status-{{ session.sessionStatus|lower }}">
+                            {{ session.sessionStatus }}
+                        </span>
+                    </div>
+
+                    {# Therapist #}
+                    <div class="card-therapist">
+                        {{ session.psychologist ? session.psychologist.name : 'Unknown therapist' }}
+                    </div>
+
+                    {# Meta chips #}
+                    <div class="card-meta">
+                        <span class="meta-chip">📅 {{ session.sessionDate ? session.sessionDate|date('d M Y') : '—' }}</span>
+                        <span class="meta-chip">🕐 {{ session.sessionDate ? session.sessionDate|date('H:i') : '—' }}</span>
+                        <span class="meta-chip">⏱ {{ session.durationMinutes }} min</span>
+                    </div>
+
+                    {# Price #}
+                    <div class="card-price">
+                        <span class="price-tnd">{{ price_tnd|number_format(2) }} TND</span>
+                        {% if price_conversions is not empty %}
+                            <span class="price-usd">
+                                {% if price_conversions.USD is defined %}${{ price_conversions.USD|number_format(2) }} USD{% endif %}
+                                {% if price_conversions.EUR is defined %} • €{{ price_conversions.EUR|number_format(2) }} EUR{% endif %}
+                                {% if price_conversions.GBP is defined %} • £{{ price_conversions.GBP|number_format(2) }} GBP{% endif %}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {# Actions — no duplicate buttons #}
+                    <div class="card-actions">
+                        <a href="{{ path('front_session_show', {id: session.id}) }}" class="btn-xs btn-view">View</a>
+
+                        {% if session.sessionStatus == 'Scheduled' %}
+                            <a href="{{ path('front_session_edit_patient', {id: session.id}) }}" class="btn-xs btn-reschedule">Reschedule</a>
+                            <a href="{{ path('front_session_show', {id: session.id, openCancel: 1}) }}" class="btn-xs btn-cancel">Cancel</a>
+                        {% endif %}
+
+                        {% if session.sessionStatus == 'Completed' %}
+                            <a href="{{ path('front_feedback_new', {session: session.id}) }}" class="btn-xs btn-feedback">
+                                + Feedback
+                            </a>
+                        {% endif %}
+
+                        {% if session.sessionStatus in ['Cancelled', 'Missed'] %}
+                            <a href="{{ path('front_session_new', {reschedule_from: session.id}) }}" class="btn-xs btn-reschedule">Book Replacement</a>
+                        {% endif %}
+                    </div>
+
+                </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('assets/vendor/fullcalendar/index.global.min.js') }}?v=therapy-session-20260422"></script>
+    <script src="{{ asset('assets/js/session-experience.js') }}?v=therapy-session-20260422"></script>
+{% endblock %}

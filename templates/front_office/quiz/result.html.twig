@@ -1,0 +1,135 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Quiz Complete - Your Reflection{% endblock %}
+
+{% block body %}
+    <section class="surface-card module-card-stack">
+        <div style="display: grid; gap: 24px;">
+            <div>
+                <h1 class="section-title">Quiz complete</h1>
+            </div>
+
+            {% if result.reflectionLabel %}
+                <section style="padding: 20px; border-radius: 16px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe;">
+                    <h2 style="margin: 0; color: #1e3a8a;">{{ result.reflectionLabel.label }}</h2>
+                </section>
+            {% endif %}
+
+            <section style="padding: 20px; border-radius: 16px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                <h3 style="margin: 0 0 12px 0; color: #1e293b;">Recommended book</h3>
+                {% if book %}
+                    <p style="margin: 0; font-weight: 700; color: #0f172a;">{{ book.title }}</p>
+                    {% if book.author %}
+                        <p style="margin: 8px 0 0 0; color: #475569;">by {{ book.author }}</p>
+                    {% endif %}
+                    {% if book.previewLink %}
+                        <div style="margin-top: 16px;">
+                            <a href="{{ book.previewLink }}" target="_blank" class="btn-primary" style="text-decoration: none;">Open book link</a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p style="margin: 0; color: #64748b;">No book recommendation is available for this result yet.</p>
+                {% endif %}
+            </section>
+
+            <section style="padding: 20px; border-radius: 16px; background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%); border: 1px solid #c7d2fe;">
+                <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <div>
+                        <h3 style="margin: 0 0 8px 0; color: #312e81;">Mood prediction</h3>
+                        <p style="margin: 0; color: #475569;">Show a short forecast based on your recent journal patterns.</p>
+                    </div>
+                    <button type="button" id="predict-mood-btn" class="btn-primary">Predict mood</button>
+                </div>
+
+                <div id="prediction-status" style="display: none; margin-top: 16px; padding: 12px 14px; border-radius: 12px;"></div>
+                <div id="prediction-panel" style="display: none; margin-top: 18px;"></div>
+            </section>
+
+            <section style="padding: 20px; border-radius: 16px; background: #fff7ed; border: 1px solid #fdba74;">
+                <h3 style="margin: 0 0 10px 0; color: #9a3412;">Talk to people who took this quiz</h3>
+                <p style="margin: 0; color: #7c2d12;">Open the participant list, choose a person, and chat with them in private DMs.</p>
+                <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="{{ path('front_quiz_discussions', {'id': quiz.id}) }}" class="btn-primary" style="text-decoration: none;">See quiz takers</a>
+                    <a href="{{ path('front_journal_community') }}" class="btn-secondary" style="text-decoration: none;">General journal chat</a>
+                    <a href="{{ path('front_quiz_index') }}" class="btn-secondary" style="text-decoration: none;">Back to quizzes</a>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const trigger = document.getElementById('predict-mood-btn');
+            const panel = document.getElementById('prediction-panel');
+            const status = document.getElementById('prediction-status');
+
+            if (!trigger || !panel || !status) {
+                return;
+            }
+
+            function renderPredictions(payload) {
+                const predictions = Array.isArray(payload.predictions) ? payload.predictions : [];
+                const insights = Array.isArray(payload.insights) ? payload.insights : [];
+
+                panel.innerHTML = `
+                    ${insights.length ? insights.map(function (insight) {
+                        return `
+                            <div style="margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.75); border: 1px solid #dbeafe; color: #3730a3;">
+                                <div style="font-weight: 700;">${insight.message || ''}</div>
+                                <div style="margin-top: 6px; color: #475569;">${insight.suggestion || ''}</div>
+                            </div>
+                        `;
+                    }).join('') : ''}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                        ${predictions.filter(function (prediction) { return prediction.confidence > 0; }).map(function (prediction) {
+                            return `
+                                <article style="padding: 14px; border-radius: 14px; background: white; border: 1px solid #e2e8f0;">
+                                    <div style="font-size: 0.82em; color: #64748b; margin-bottom: 6px;">${prediction.date} · ${prediction.dayOfWeek}</div>
+                                    <div style="font-size: 1.05em; font-weight: 700; color: #1f2937; text-transform: capitalize;">${prediction.predictedMood}</div>
+                                    <div style="margin-top: 6px; font-size: 0.9em; color: #475569;">Confidence: ${prediction.confidence}%</div>
+                                    ${(prediction.reason || []).length ? `<ul style="margin: 10px 0 0 18px; padding: 0; color: #475569; font-size: 0.86em;">${prediction.reason.map(function (reason) { return `<li style="margin-bottom: 4px;">${reason}</li>`; }).join('')}</ul>` : ''}
+                                </article>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                panel.style.display = 'block';
+            }
+
+            trigger.addEventListener('click', async function () {
+                trigger.disabled = true;
+                status.style.display = 'block';
+                status.style.background = '#eef2ff';
+                status.style.color = '#3730a3';
+                status.textContent = 'Loading mood prediction...';
+                panel.style.display = 'none';
+                panel.innerHTML = '';
+
+                try {
+                    const response = await fetch('{{ path('front_quiz_predictive_analysis') }}', {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || !payload.success) {
+                        status.style.background = '#fef2f2';
+                        status.style.color = '#b91c1c';
+                        status.textContent = payload.error || 'Could not load mood prediction.';
+                        return;
+                    }
+
+                    status.style.display = 'none';
+                    renderPredictions(payload.data || {});
+                } catch (error) {
+                    status.style.background = '#fef2f2';
+                    status.style.color = '#b91c1c';
+                    status.textContent = error.message || 'Could not load mood prediction.';
+                } finally {
+                    trigger.disabled = false;
+                }
+            });
+        });
+    </script>
+{% endblock %}

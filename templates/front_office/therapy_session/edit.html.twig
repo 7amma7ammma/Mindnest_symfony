@@ -1,0 +1,67 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Edit Session{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">Update Session</span>
+            <h1 class="hero-title">Reschedule or adjust your appointment details.</h1>
+            <p class="hero-subtitle">
+                Update the date, time, duration, or notes for your scheduled session. You can only edit scheduled sessions.
+            </p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">Current Session</h2>
+            <ul class="side-list">
+                <li><span>Therapist</span><strong class="side-value">{{ session.psychologist ? session.psychologist.name : 'Unknown' }}</strong></li>
+                <li><span>Status</span><strong class="side-value">{{ session.sessionStatus }}</strong></li>
+                <li><span>Booked</span><strong class="side-value">{{ session.createdAt ? session.createdAt|date('d M Y') : 'Unknown' }}</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="detail-layout therapy-form-layout">
+        <div class="surface-card therapy-form-panel">
+            <h2 class="section-title">Edit Details</h2>
+            {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-turbo': 'false'}}) }}
+                <div class="form-errors">{{ form_errors(form) }}</div>
+                <div class="therapy-form-grid">
+                    <div class="field-group">
+                        {{ form_label(form.sessionDate) }}
+                        {{ form_widget(form.sessionDate) }}
+                        <div class="form-errors">{{ form_errors(form.sessionDate) }}</div>
+                    </div>
+
+                    <div class="field-group">
+                        {{ form_label(form.durationMinutes) }}
+                        {{ form_widget(form.durationMinutes) }}
+                        <div class="form-errors">{{ form_errors(form.durationMinutes) }}</div>
+                    </div>
+
+                    {% include 'front_office/therapy_session/_conflict_suggestions.html.twig' %}
+                </div>
+
+                <div class="field-group">
+                </div>
+
+                <div class="field-group">
+                    {{ form_label(form.sessionNotes) }}
+                    {{ form_widget(form.sessionNotes) }}
+                    <div class="form-errors">{{ form_errors(form.sessionNotes) }}</div>
+                </div>
+
+                <div class="therapy-form-actions">
+                    <a href="{{ path('front_session_show', {id: session.id}) }}" class="btn-secondary">Back</a>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+        <aside class="side-panel">
+            <h2 class="section-title">Reminder</h2>
+            <p class="side-text">You can reschedule your session by updating the date, time, duration, and notes. Your changes will be instantly reflected in your session history.</p>
+        </aside>
+    </section>
+{% endblock %}

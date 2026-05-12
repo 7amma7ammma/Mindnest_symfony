@@ -1,0 +1,101 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Edit Session{% endblock %}
+{% block back_title %}Edit therapy session{% endblock %}
+{% block back_subtitle %}Adjust therapist assignment, schedule, status, or notes while keeping the session tied to the same patient record.{% endblock %}
+
+{% block body %}
+    <section class="backoffice-page">
+        <div class="bo-main-grid bo-main-grid-form">
+            <section class="bo-panel bo-panel-large">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Session editor</p>
+                        <h2>{{ session.patient ? session.patient.name : 'Unknown patient' }} with {{ session.psychologist ? session.psychologist.name : 'Unknown therapist' }}</h2>
+                    </div>
+                </div>
+
+                {{ form_start(form, {attr: {class: 'content-form', novalidate: 'novalidate', 'data-turbo': 'false'}}) }}
+                    <div class="form-grid">
+                        <div class="field-group">
+                            {{ form_label(form.psychologist) }}
+                            {{ form_widget(form.psychologist) }}
+                            <div class="form-errors">{{ form_errors(form.psychologist) }}</div>
+                        </div>
+
+                        <div class="field-group">
+                            {{ form_label(form.sessionDate) }}
+                            {{ form_widget(form.sessionDate) }}
+                            <div class="form-errors">{{ form_errors(form.sessionDate) }}</div>
+                        </div>
+
+                        <div class="field-group">
+                            {{ form_label(form.durationMinutes) }}
+                            {{ form_widget(form.durationMinutes) }}
+                            <div class="form-errors">{{ form_errors(form.durationMinutes) }}</div>
+                        </div>
+
+                        <div class="field-group form-field-wide">
+                            {% include 'front_office/therapy_session/_conflict_suggestions.html.twig' %}
+                        </div>
+
+                        <div class="field-group">
+                            {{ form_label(form.sessionStatus) }}
+                            {{ form_widget(form.sessionStatus) }}
+                            <div class="form-errors">{{ form_errors(form.sessionStatus) }}</div>
+                        </div>
+
+                        <div class="field-group form-field-wide">
+                            {{ form_label(form.sessionNotes) }}
+                            {{ form_widget(form.sessionNotes) }}
+                            <div class="form-errors">{{ form_errors(form.sessionNotes) }}</div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="{{ path('back_session_index') }}" class="btn-secondary">Back</a>
+                        <button type="submit" class="btn-primary">Save Changes</button>
+                        <form method="post" action="{{ path('back_session_delete', {id: session.id}) }}" style="display: inline;" onsubmit="return confirm('Delete this session?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_session_' ~ session.id) }}">
+                            <button type="submit" class="btn-danger">Delete</button>
+                        </form>
+                    </div>
+                {{ form_end(form) }}
+            </section>
+
+            <aside class="bo-panel">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Snapshot</p>
+                        <h2>Current context</h2>
+                    </div>
+                </div>
+
+                <div class="bo-preview-card">
+                    <div class="bo-preview-cover bo-preview-cover-session"></div>
+                    <div class="bo-preview-meta">
+                        <span>Patient</span>
+                        <span>{{ session.patient ? session.patient.name : 'Unknown' }}</span>
+                    </div>
+                    <h3>{{ session.psychologist ? session.psychologist.name : 'Unknown therapist' }}</h3>
+                    <p>{{ session.sessionNotes ?: 'No notes were added for this session.' }}</p>
+
+                    <dl class="bo-preview-list">
+                        <div>
+                            <dt>Status</dt>
+                            <dd>{{ session.sessionStatus }}</dd>
+                        </div>
+                        <div>
+                            <dt>Duration</dt>
+                            <dd>{{ session.durationMinutes }} min</dd>
+                        </div>
+                        <div>
+                            <dt>Feedback entries</dt>
+                            <dd>{{ session.feedbacks|length }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </aside>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Edit {{ plan.title }}{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <div class="detail-top-actions">
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_show', {'planId': plan.planId}) }}">{{ coach_ui('exercise.back_to_plan') }}</a>
+                {% include 'front_office/coaching/_language_switch.html.twig' %}
+            </div>
+
+            <span class="hero-kicker">{{ coach_ui('hero.kicker') }}</span>
+            <h1 class="hero-title">{{ coach_ui('form.update_plan_prefix') }} {{ coach_text(plan.title) }}.</h1>
+            <p class="hero-subtitle">{{ coach_ui('form.edit_plan.subtitle') }}</p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">{{ coach_ui('form.current_snapshot') }}</h2>
+            <ul class="side-list">
+                <li><span>{{ coach_ui('detail.exercises') }}</span><strong class="side-value">{{ plan.exercises|length }}</strong></li>
+                <li><span>{{ coach_ui('form.coach') }}</span><strong class="side-value">{{ app.session.get('user_name') ?: coach_ui('form.unknown_coach') }}</strong></li>
+                <li><span>{{ coach_ui('detail.image') }}</span><strong class="side-value">{{ planImage ? coach_ui('detail.available') : coach_ui('detail.pending') }}</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="surface-card form-surface">
+        <h2 class="section-title">{{ coach_ui('form.edit_plan.title') }}</h2>
+        {% include 'front_office/coaching_plan/_form.html.twig' with {form: form, submit_label: coach_ui('form.save_changes')} %}
+    </section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Create Content | MindNest{% endblock %}
+{% block back_title %}Create a new content item{% endblock %}
+{% block back_subtitle %}Use this editor to bring over articles, videos, or podcasts from the old module with a cleaner web workflow.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Content editor</h2>
+                    <p class="panel-subtitle">Match the Java admin dialog fields, but with a more spacious web form.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/content/_form.html.twig' with {form: form, button_label: 'Create content'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Publishing tips</h2>
+                    <p class="panel-subtitle">Keep your validation demo polished and consistent.</p>
+                </div>
+            </div>
+
+            <ul class="tips-list">
+                <li>Use a clear title that immediately explains the topic.</li>
+                <li>Choose a content type that matches the original Java module behavior.</li>
+                <li>Keep the category consistent so the FrontOffice filters feel meaningful.</li>
+                <li>Add an image URL when possible so the featured cards look complete.</li>
+                <li>Use a real source link if you want the detail page action button to feel live.</li>
+            </ul>
+        </aside>
+    </section>
+{% endblock %}

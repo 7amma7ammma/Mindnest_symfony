@@ -1,0 +1,38 @@
+{{ form_start(form, {attr: {class: 'comment-form feedback-form', novalidate: 'novalidate'}}) }}
+    {% set sessionInvalid = form.session.vars.errors|length > 0 %}
+    {% set ratingInvalid = form.rating.vars.errors|length > 0 %}
+    {% set commentInvalid = form.comment.vars.errors|length > 0 %}
+
+    <div class="field-group">
+        {{ form_label(form.session, 'Select Session') }}
+        {{ form_widget(form.session, {attr: {class: sessionInvalid ? 'field-invalid' : ''}}) }}
+        <div class="form-errors">{{ form_errors(form.session) }}</div>
+        <p class="field-helper">Choose the session for which you want to leave feedback.</p>
+    </div>
+
+    <div class="field-group feedback-rating-field">
+        {{ form_label(form.rating, 'Rating (1-5 Stars)') }}
+        <p class="field-helper">How would you rate this session?</p>
+        <div class="star-bar {{ ratingInvalid ? 'is-invalid' : '' }}">
+            {% for choice in form.rating|reverse %}
+                {{ form_widget(choice, {attr: {class: 'star-bar-input'}}) }}
+                <label for="{{ choice.vars.id }}" class="star-bar-label" title="{{ choice.vars.value }} star{{ choice.vars.value == 1 ? '' : 's' }}">
+                    <span class="star-bar-star" aria-hidden="true">&#9733;</span>
+                </label>
+            {% endfor %}
+        </div>
+        <div class="form-errors">{{ form_errors(form.rating) }}</div>
+    </div>
+
+    <div class="field-group">
+        {{ form_label(form.comment, 'Your Feedback') }}
+        {{ form_widget(form.comment, {attr: {class: commentInvalid ? 'field-invalid' : '', placeholder: 'What was helpful? What could improve? Share your thoughts...'}}) }}
+        <div class="form-errors">{{ form_errors(form.comment) }}</div>
+        <p class="field-helper">Share what felt helpful and what could be improved (optional).</p>
+    </div>
+
+    <div class="therapy-form-actions">
+        <a href="{{ cancel_path }}" class="btn-secondary">{{ cancel_label|default('Cancel') }}</a>
+        <button type="submit" class="btn-primary">{{ submit_label|default('Save Feedback') }}</button>
+    </div>
+{{ form_end(form) }}

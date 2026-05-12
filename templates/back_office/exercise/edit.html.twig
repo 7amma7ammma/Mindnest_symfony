@@ -1,0 +1,37 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Edit Exercise | MindNest{% endblock %}
+{% block back_title %}Update exercise #{{ exercise.exerciseId }}{% endblock %}
+{% block back_subtitle %}Adjust duration, difficulty, plan assignment, description, and image.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Update exercise #{{ exercise.exerciseId }}</h2>
+                    <p class="panel-subtitle">Adjust the exercise details and its coaching plan assignment.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/exercise/_form.html.twig' with {form: form, button_label: 'Update exercise'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Current snapshot</h2>
+                    <p class="panel-subtitle">Quick reminders while you edit.</p>
+                </div>
+            </div>
+
+            <div class="comment-summary">
+                <div class="preview-pill">{{ exercise.difficultyLevel }}</div>
+                <div class="preview-pill">{{ exercise.duration }} min</div>
+                <div class="preview-pill">{{ exercise.coachingPlan ? exercise.coachingPlan.title : 'No plan' }}</div>
+                <div class="tip-text">{{ exercise.description }}</div>
+                <a class="btn-soft" href="{{ path('front_exercise_show', {'exerciseId': exercise.exerciseId}) }}">Preview in FrontOffice</a>
+            </div>
+        </aside>
+    </section>
+{% endblock %}

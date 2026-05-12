@@ -1,0 +1,122 @@
+{{ form_start(form, {attr: {class: 'content-form spacious-form', novalidate: 'novalidate', 'data-quiz-form': 'true', 'data-symfony-validation-only': 'true', 'data-turbo': 'false'}}) }}
+    {% set form_submitted = form.vars.submitted ?? false %}
+    <div class="form-errors" style="color: #dc2626; background-color: #fef2f2; border: {{ form_submitted and not form.vars.valid ? '1px solid #dc2626' : '0' }}; padding: {{ form_submitted and not form.vars.valid ? '12px' : '0' }}; margin-bottom: 16px; border-radius: 8px; font-weight: 500;">{{ form_errors(form) }}</div>
+    <div class="form-grid">
+        <div class="form-field">
+            {{ form_label(form.title) }}
+            {{ form_widget(form.title, {
+                attr: {
+                    style: (form_submitted and not form.title.vars.valid)
+                        ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                        : ''
+                }
+            }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.title) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.category) }}
+            {{ form_widget(form.category, {
+                attr: {
+                    style: (form_submitted and not form.category.vars.valid)
+                        ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                        : ''
+                }
+            }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.category) }}</div>
+        </div>
+
+    </div>
+
+    <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin: 0 0 12px 0;">{{ form_errors(form.questions) }}</div>
+
+    <div class="question-collection" data-collection-holder data-index="{{ form.questions|length }}">
+        {% for questionForm in form.questions %}
+            <div class="surface-card question-card" data-collection-item>
+                <div class="question-card-head">
+                    <h3 class="section-title">Question {{ loop.index }}</h3>
+                    <button class="btn-secondary btn-xs" type="button" data-collection-remove>Remove</button>
+                </div>
+                <div class="form-errors" data-duplicate-options-error style="display: none; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;"></div>
+                <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-bottom: 12px;">{{ form_errors(questionForm) }}</div>
+                <div class="form-grid">
+                    <div class="form-field form-field-wide">
+                        {{ form_label(questionForm.question) }}
+                        {{ form_widget(questionForm.question, {
+                            attr: {
+                                style: (form_submitted and not questionForm.question.vars.valid)
+                                    ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                                    : ''
+                            }
+                        }) }}
+                        <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.question) }}</div>
+                    </div>
+                    <div class="form-field">
+                        {{ form_label(questionForm.optionA) }}
+                        {{ form_widget(questionForm.optionA, {
+                            attr: {
+                                'data-option-field': 'true',
+                                style: (form_submitted and not questionForm.optionA.vars.valid)
+                                    ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                                    : ''
+                            }
+                        }) }}
+                        <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionA) }}</div>
+                    </div>
+                    <div class="form-field">
+                        {{ form_label(questionForm.optionB) }}
+                        {{ form_widget(questionForm.optionB, {
+                            attr: {
+                                'data-option-field': 'true',
+                                style: (form_submitted and not questionForm.optionB.vars.valid)
+                                    ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                                    : ''
+                            }
+                        }) }}
+                        <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionB) }}</div>
+                    </div>
+                    <div class="form-field">
+                        {{ form_label(questionForm.optionC) }}
+                        {{ form_widget(questionForm.optionC, {
+                            attr: {
+                                'data-option-field': 'true',
+                                style: (form_submitted and not questionForm.optionC.vars.valid)
+                                    ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                                    : ''
+                            }
+                        }) }}
+                        <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionC) }}</div>
+                    </div>
+                    <div class="form-field">
+                        {{ form_label(questionForm.optionD) }}
+                        {{ form_widget(questionForm.optionD, {
+                            attr: {
+                                'data-option-field': 'true',
+                                style: (form_submitted and not questionForm.optionD.vars.valid)
+                                    ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                                    : ''
+                            }
+                        }) }}
+                        <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionD) }}</div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="collection-actions">
+        <button
+            class="btn-soft"
+            type="button"
+            data-collection-add
+            data-prototype="{{ include('front_office/quiz/_question_prototype.html.twig', {questionForm: form.questions.vars.prototype, index_label: '__name__'})|e('html_attr') }}"
+        >
+            Add question
+        </button>
+    </div>
+
+    <div class="therapy-form-actions">
+        <a class="btn-secondary" href="{{ path('front_quiz_index') }}">Cancel</a>
+        <button class="btn-primary" type="submit">{{ submit_label|default('Save quiz') }}</button>
+    </div>
+{{ form_end(form) }}

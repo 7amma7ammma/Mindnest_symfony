@@ -1,0 +1,134 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    plan_images_directory: '%kernel.project_dir%/public/uploads/plans'
+    exercise_images_directory: '%kernel.project_dir%/public/uploads/exercises'
+    ai_provider: '%env(default:ai_provider_default:AI_PROVIDER)%'
+    ai_provider_default: 'gemini'
+    anthropic_api_key: '%env(default::ANTHROPIC_API_KEY)%'
+    gemini_api_key: '%env(default::GEMINI_API_KEY)%'
+    gemini_base_url: '%env(default:gemini_base_url_default:GEMINI_BASE_URL)%'
+    gemini_base_url_default: 'https://generativelanguage.googleapis.com/v1beta'
+    gemini_model: '%env(default:gemini_model_default:GEMINI_MODEL)%'
+    gemini_model_default: 'gemini-1.5-flash'
+    ollama_base_url: '%env(default:ollama_base_url_default:OLLAMA_BASE_URL)%'
+    ollama_base_url_default: 'http://127.0.0.1:11434'
+    ollama_model: '%env(default:ollama_model_default:OLLAMA_MODEL)%'
+    ollama_model_default: 'llama3.1'
+    journal_insights_sender_email: '%env(default:journal_insights_sender_email_default:JOURNAL_INSIGHTS_SENDER_EMAIL)%'
+    journal_insights_sender_email_default: 'no-reply@mindnest.local'
+    journal_insights_recipient_override_email: '%env(default::JOURNAL_INSIGHTS_RECIPIENT_OVERRIDE_EMAIL)%'
+    resend_api_key: '%env(default::RESEND_API_KEY)%'
+    resend_api_base_url: '%env(default:resend_api_base_url_default:RESEND_API_BASE_URL)%'
+    resend_api_base_url_default: 'https://api.resend.com'
+    giphy_api_key: '%env(default::GIPHY_API_KEY)%'
+    giphy_api_base_url: '%env(default:giphy_api_base_url_default:GIPHY_API_BASE_URL)%'
+    giphy_api_base_url_default: 'https://api.giphy.com/v1'
+    workadventure_base_url: 'https://play.workadventu.re'
+    workadventure_default_map_url: ''
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Entity\CoachingAiPlanGenerator:
+        arguments:
+            $apiKey: '%env(OPENAI_API_KEY)%'
+            $model: '%env(OPENAI_MODEL)%'
+
+    App\Entity\CoachingAiRecommender:
+        arguments:
+            $apiKey: '%env(OPENAI_API_KEY)%'
+            $model: '%env(OPENAI_MODEL)%'
+
+    App\Entity\CoachingAiPlanSummarizer:
+        arguments:
+            $apiKey: '%env(OPENAI_API_KEY)%'
+            $model: '%env(OPENAI_MODEL)%'
+
+    App\Service\CurrencyConversionService:
+        arguments:
+            $apiKey: '%env(EXCHANGERATE_API_KEY)%'
+
+    App\Service\SentimentAnalysisService:
+        arguments:
+            $apiKey: '%env(APILAYER_API_KEY)%'
+
+    App\Service\PushNotificationService:
+        arguments:
+            $enabled: '%env(bool:NTFY_ENABLED)%'
+
+    App\Service\EmailNotificationService:
+        arguments:
+            $fromEmail: '%env(MAILER_FROM)%'
+            $fromName: 'MindNest'
+            $appBaseUrl: '%env(APP_BASE_URL)%'
+            $enabled: '%env(bool:EMAIL_NOTIFICATIONS_ENABLED)%'
+            $mailerDsn: '%env(MAILER_DSN)%'
+
+    App\Service\PdfGeneratorService: ~
+
+    App\Service\WorkAdventureService:
+        arguments:
+            $apiToken: '%env(WORKADVENTURE_API_TOKEN)%'
+            $orgSlug: '%env(WORKADVENTURE_ORG_SLUG)%'
+            $worldSlug: '%env(WORKADVENTURE_WORLD_SLUG)%'
+            $mapStorageBase: '%env(WORKADVENTURE_MAP_STORAGE_BASE)%'
+            $mapUrl: '%env(WORKADVENTURE_MAP_URL)%'
+            $fallbackPlayUrl: '%env(WORKADVENTURE_FALLBACK_PLAY_URL)%'
+
+    App\Service\DynamicRoomTokenService:
+        arguments:
+            $appSecret: '%kernel.secret%'
+
+    App\Service\DynamicRoomRegistryService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $workAdventureBaseUrl: '%env(default:workadventure_base_url:WORKADVENTURE_PLAY_BASE_URL)%'
+            $defaultMapUrl: '%env(WORKADVENTURE_FALLBACK_PLAY_URL)%'
+
+    App\Service\DynamicRoomRateLimiter:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
+    App\Service\EmailValidationService:
+        arguments:
+            $apiKey: '%env(ABSTRACT_API_KEY)%'
+
+    App\Service\GoogleAuthService:
+        arguments:
+            $clientId: '%env(GOOGLE_CLIENT_ID)%'
+            $clientSecret: '%env(GOOGLE_CLIENT_SECRET)%'
+            $redirectUri: '%env(GOOGLE_REDIRECT_URI)%'
+
+    App\Service\UserNotificationService:
+        arguments:
+            $mailerFrom: '%env(MAILER_FROM)%'
+            $mailerFromName: '%env(MAILER_FROM_NAME)%'
+
+    App\Service\UserInsightService:
+        arguments:
+            $openAiApiKey: '%env(OPENAI_API_KEY)%'
+            $openAiModel: '%env(OPENAI_MODEL)%'
+
+    App\Service\StripeIdentityService:
+        arguments:
+            $stripeSecretKey: '%env(STRIPE_SECRET_KEY)%'
+            $stripeWebhookSecret: '%env(STRIPE_WEBHOOK_SECRET)%'
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones

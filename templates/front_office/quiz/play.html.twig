@@ -1,0 +1,108 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Play Quiz | MindNest{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">Quiz Play</span>
+            <h1 class="hero-title">{{ quiz.title }}</h1>
+            <p class="hero-subtitle">{% if quiz.category %}Category: {{ quiz.category }}{% endif %}</p>
+            {# removed question/play counts per request #}
+        </div>
+        <div class="hero-side">
+                <div class="hero-feature-card module-cta-panel">
+                    <h2 class="section-title">Answer flow</h2>
+                    {% if app.session.get('user_role') == 'THERAPIST' %}
+                        <a class="btn-primary" href="{{ path('front_quiz_edit', {'id': quiz.id}) }}">Edit quiz</a>
+                    {% endif %}
+                    <a class="btn-secondary" href="{{ path('front_quiz_index') }}">Back to quizzes</a>
+                </div>
+        </div>
+    </section>
+
+    <section class="surface-card module-card-stack">
+        {% set form_submitted = form.vars.submitted ?? false %}
+        {{ form_start(form, {attr: {class: 'content-form spacious-form', novalidate: 'novalidate', 'data-turbo': 'false'}}) }}
+            <div class="form-errors" style="color: #dc2626; background-color: #fef2f2; border: {{ form_submitted and not form.vars.valid ? '1px solid #dc2626' : '0' }}; padding: {{ form_submitted and not form.vars.valid ? '12px' : '0' }}; margin-bottom: 16px; border-radius: 8px; font-weight: 500;">{{ form_errors(form) }}</div>
+            <div class="form-grid">
+                <div class="form-field form-field-wide">
+                    {{ form_label(form.player_name) }}
+                    {{ form_widget(form.player_name) }}
+                    <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.player_name) }}</div>
+                </div>
+            </div>
+
+            <div class="play-questions">
+                {% for question in quiz.questions %}
+                    {% set answerField = attribute(form, 'question_' ~ question.id) %}
+                    <div class="surface-card play-question-card" style="{{ form_submitted and not answerField.vars.valid ? 'border: 1px solid #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);' : '' }}">
+                        <div class="form-field">
+                            <h3 class="question-title">{{ loop.index }}. {{ question.question ?: 'Question' }}</h3>
+                            <div class="quiz-choice-group">
+                                {% for choice in answerField %}
+                                    <div class="form-check">
+                                        {{ form_widget(choice) }}
+                                        {{ form_label(choice) }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 8px;">{{ form_errors(answerField) }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="therapy-form-actions">
+                <a class="btn-secondary" href="{{ path('front_quiz_index') }}">Cancel</a>
+                <button class="btn-primary" type="submit">Finish quiz</button>
+            </div>
+        {{ form_end(form) }}
+    </section>
+    {% block javascripts %}
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                // Toggle visual selection for quiz choices and make label clicks explicit
+                document.querySelectorAll('.quiz-choice-group').forEach(function(group){
+                    // Initialize
+                    group.querySelectorAll('input[type="radio"]').forEach(function(radio){
+                        const formCheck = radio.closest('.form-check') || radio.parentElement;
+
+                        // Attach change handler
+                        radio.addEventListener('change', function(){
+                            // remove selected from siblings
+                            group.querySelectorAll('.form-check').forEach(function(fc){ fc.classList.remove('is-selected'); });
+                            if(formCheck) formCheck.classList.add('is-selected');
+                        });
+
+                        // If pre-checked, mark it
+                        if(radio.checked && formCheck){
+                            formCheck.classList.add('is-selected');
+                        }
+
+                        // Ensure clicking label always selects (handles label/input ordering differences)
+                        if(radio.id){
+                            const label = document.querySelector('label[for="' + radio.id + '"]');
+                            if(label){
+                                label.addEventListener('click', function(e){
+                                    if(!radio.checked){
+                                        radio.checked = true;
+                                        radio.dispatchEvent(new Event('change', {bubbles:true}));
+                                    }
+                                });
+                                // keyboard support on label
+                                label.addEventListener('keydown', function(e){
+                                    if(e.key === ' ' || e.key === 'Enter'){
+                                        e.preventDefault();
+                                        radio.checked = true;
+                                        radio.dispatchEvent(new Event('change', {bubbles:true}));
+                                    }
+                                });
+                            }
+                        }
+                    });
+                });
+            });
+        </script>
+    {% endblock %}
+{% endblock %}

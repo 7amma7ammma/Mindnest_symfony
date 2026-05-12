@@ -1,0 +1,7 @@
+<div class="coaching-language-switch">
+    {% if coach_lang() == 'fr' %}
+        <a class="btn-soft" href="{{ path('front_coaching_language', {'lang': 'en'}) }}?redirect={{ app.request.uri|url_encode }}">{{ coach_ui('lang.back_to_english') }}</a>
+    {% else %}
+        <a class="btn-soft" href="{{ path('front_coaching_language', {'lang': 'fr'}) }}?redirect={{ app.request.uri|url_encode }}">{{ coach_ui('lang.switch') }}</a>
+    {% endif %}
+</div>

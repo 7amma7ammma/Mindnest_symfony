@@ -1,0 +1,27 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Community Room{% endblock %}
+
+{% block body %}
+    <section>
+        <h1>Join WorkAdventure</h1>
+        <p>Paste the WorkAdventure map or room URL from your WorkAdventure account. Patients using the same room key and map URL will enter the same world and can talk/chat there.</p>
+
+        <form method="post" action="{{ path('front_community_room_join') }}">
+            <label>
+                Room key
+                <input name="room_key" value="anxiety-support" required>
+            </label>
+
+            <label>
+                WorkAdventure map or room URL
+                <input name="map_url" placeholder="https://play.workadventu.re/_/global/..." required>
+            </label>
+
+            <input type="hidden" name="topic" value="peer support">
+            <input type="hidden" name="room_name" value="MindNest Community Room">
+
+            <button type="submit">Join Community Room</button>
+        </form>
+    </section>
+{% endblock %}

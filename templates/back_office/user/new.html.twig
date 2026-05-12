@@ -1,0 +1,109 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block back_title %}Add User{% endblock %}
+{% block back_subtitle %}Create a new account directly from the admin panel.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <div class="form-card">
+            <h2 class="panel-title">New User</h2>
+            <p class="panel-subtitle">Create a richer user profile with optional professional approval settings.</p>
+
+            {% if error %}
+                <div class="flash flash-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="post" action="{{ path('back_user_new') }}" class="content-form" enctype="multipart/form-data">
+                <input type="hidden" name="_token" value="{{ csrf_token('back_user_new') }}">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="new_user_name">Full Name</label>
+                        <input id="new_user_name" type="text" name="name" value="{{ form_data.name|default('') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_email">Email</label>
+                        <input id="new_user_email" type="email" name="email" value="{{ form_data.email|default('') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_role">Role</label>
+                        <select id="new_user_role" name="role">
+                            {% for role in roles %}
+                                <option value="{{ role }}" {{ form_data.role|default('PATIENT') == role ? 'selected' : '' }}>{{ role|lower|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_status">Status</label>
+                        <select id="new_user_status" name="status">
+                            <option value="active" {{ form_data.status|default('active') == 'active' ? 'selected' : '' }}>Active</option>
+                            <option value="blocked" {{ form_data.status|default('active') == 'blocked' ? 'selected' : '' }}>Blocked</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_age">Age</label>
+                        <input id="new_user_age" type="number" min="1" name="age" value="{{ form_data.age|default('') }}">
+                    </div>
+                    <div class="field">
+                        <label for="new_user_gender">Gender</label>
+                        <select id="new_user_gender" name="gender">
+                            <option value="">Choose gender</option>
+                            {% for gender in genders %}
+                                <option value="{{ gender }}" {{ form_data.gender|default('') == gender ? 'selected' : '' }}>{{ gender }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_preferred_therapist_gender">Preferred Therapist Gender</label>
+                        <select id="new_user_preferred_therapist_gender" name="preferred_therapist_gender">
+                            {% for preference in therapist_preferences %}
+                                <option value="{{ preference }}" {{ form_data.preferred_therapist_gender|default('No Preference') == preference ? 'selected' : '' }}>{{ preference }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="new_user_specialization">Specialization</label>
+                        <input id="new_user_specialization" type="text" name="specialization" value="{{ form_data.specialization|default('') }}">
+                    </div>
+                    <div class="field">
+                        <label for="new_user_verification_status">Verification Status</label>
+                        <select id="new_user_verification_status" name="verification_status">
+                            {% for verification_status in verification_statuses %}
+                                <option value="{{ verification_status }}" {{ form_data.verification_status|default('NOT_REQUIRED') == verification_status ? 'selected' : '' }}>{{ verification_status|replace({'_': ' '})|lower|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field form-field-wide">
+                        <label for="new_user_profile_bio">Short Bio</label>
+                        <input id="new_user_profile_bio" type="text" name="profile_bio" value="{{ form_data.profile_bio|default('') }}">
+                    </div>
+                    <div class="field">
+                        <label for="new_user_profile_photo">Profile Photo</label>
+                        <input id="new_user_profile_photo" type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp">
+                    </div>
+                    <div class="field">
+                        <label for="new_user_verification_document">Verification Document</label>
+                        <input id="new_user_verification_document" type="file" name="verification_document" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
+                    </div>
+                    <div class="field form-field-wide">
+                        <label for="new_user_password">Password</label>
+                        <input id="new_user_password" type="password" name="password" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Create User</button>
+                    <a href="{{ path('back_user_index') }}" class="btn-secondary">Back</a>
+                </div>
+            </form>
+        </div>
+
+        <aside class="tips-card">
+            <h2 class="panel-title">Notes</h2>
+            <ul class="tips-list">
+                <li>Therapist and coach profiles can start in a pending approval state.</li>
+                <li>Uploaded credentials become visible on the admin detail page.</li>
+            </ul>
+        </aside>
+    </section>
+{% endblock %}

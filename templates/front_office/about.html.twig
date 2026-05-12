@@ -1,0 +1,100 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}About Us | MindNest{% endblock %}
+
+{% block body %}
+    <section class="hero-panel about-hero">
+        <div>
+            <span class="hero-kicker">About Us</span>
+            <h1 class="hero-title">A calmer way to stay close to your growth.</h1>
+            <p class="hero-subtitle">
+                MindNest is designed to keep reflection, guidance, and care connected in one gentle experience that feels easier to return to every day.
+            </p>
+
+            <div class="hero-stats">
+                <span class="stat-chip">Guided content</span>
+                <span class="stat-chip">Journal and quiz</span>
+                <span class="stat-chip">Coaching support</span>
+                <span class="stat-chip">Therapy follow-up</span>
+            </div>
+        </div>
+
+        <div class="about-side-card">
+            <div class="about-side-image">
+                <img src="{{ asset('assets/images/about-wellness.jpg') }}" alt="Mindfulness and mental wellness">
+            </div>
+            <div class="about-side-copy">
+                <h2 class="section-title">What We Believe</h2>
+                <p class="side-text">Support works better when it feels clear, welcoming, and consistent. MindNest brings your important routines together so growth does not get lost between tools.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="about-grid">
+        <article class="surface-card about-card">
+            <span class="about-card-kicker">Clarity</span>
+            <h2 class="section-title">Less friction, more focus.</h2>
+            <p class="section-subtitle">We make it easier to know where to go next, whether you want to learn, reflect, or reconnect with a plan.</p>
+        </article>
+
+        <article class="surface-card about-card">
+            <span class="about-card-kicker">Continuity</span>
+            <h2 class="section-title">Everything stays connected.</h2>
+            <p class="section-subtitle">Progress feels stronger when journaling, coaching, sessions, and feedback support each other instead of living apart.</p>
+        </article>
+
+        <article class="surface-card about-card">
+            <span class="about-card-kicker">Warmth</span>
+            <h2 class="section-title">A softer digital experience.</h2>
+            <p class="section-subtitle">We care about how the space feels, not just what it does. Calm design makes returning easier.</p>
+        </article>
+    </section>
+
+    <section class="surface-card about-story about-story-highlight">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Built for steadier mental wellness routines</h2>
+                <p class="section-subtitle">Small check-ins, guided plans, and consistent follow-through help support feel more real in everyday life.</p>
+            </div>
+        </div>
+
+        <div class="about-highlight-grid">
+            <div class="about-highlight-box">
+                <h3>Reflect</h3>
+                <p>Come back to your thoughts, mood, and daily experience without starting from zero.</p>
+            </div>
+            <div class="about-highlight-box">
+                <h3>Practice</h3>
+                <p>Turn support into something usable through coaching exercises and routines you can revisit.</p>
+            </div>
+            <div class="about-highlight-box">
+                <h3>Continue</h3>
+                <p>Keep sessions, feedback, and progress connected so care feels continuous instead of scattered.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="surface-card about-story">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">How MindNest Helps</h2>
+                <p class="section-subtitle">Each role gets a clearer way to stay aligned around care and progress.</p>
+            </div>
+        </div>
+
+        <div class="about-values">
+            <div class="about-value">
+                <h3>Patients</h3>
+                <p>Explore content, reflect through journaling, revisit coaching plans, and keep sessions and feedback close at hand.</p>
+            </div>
+            <div class="about-value">
+                <h3>Coaches</h3>
+                <p>Create plans and exercises that stay easy to browse, revisit, and build on over time.</p>
+            </div>
+            <div class="about-value">
+                <h3>Therapists</h3>
+                <p>Stay focused on sessions and follow-up while the rest of the support journey remains connected around the user.</p>
+            </div>
+        </div>
+    </section>
+{% endblock %}

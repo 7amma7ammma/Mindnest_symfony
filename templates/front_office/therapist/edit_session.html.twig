@@ -1,0 +1,70 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Edit Session{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">Therapist Update</span>
+            <h1 class="hero-title">Update the session details for {{ session.patient ? session.patient.name : 'your patient' }}.</h1>
+            <p class="hero-subtitle">
+                Adjust timing, duration, status, or notes while keeping the appointment attached to the same patient record.
+            </p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">Current Session</h2>
+            <ul class="side-list">
+                <li><span>Patient</span><strong class="side-value">{{ session.patient ? session.patient.name : 'Unknown' }}</strong></li>
+                <li><span>Status</span><strong class="side-value">{{ session.sessionStatus }}</strong></li>
+                <li><span>Booked</span><strong class="side-value">{{ session.createdAt ? session.createdAt|date('d M Y') : 'Unknown' }}</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="detail-layout therapy-form-layout">
+        <div class="surface-card therapy-form-panel">
+            <h2 class="section-title">Edit Details</h2>
+            {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-turbo': 'false'}}) }}
+                <div class="therapy-form-grid">
+                    <div class="field-group">
+                        {{ form_label(form.sessionDate) }}
+                        {{ form_widget(form.sessionDate) }}
+                        <div class="form-errors">{{ form_errors(form.sessionDate) }}</div>
+                    </div>
+
+                    <div class="field-group">
+                        {{ form_label(form.durationMinutes) }}
+                        {{ form_widget(form.durationMinutes) }}
+                        <div class="form-errors">{{ form_errors(form.durationMinutes) }}</div>
+                    </div>
+
+                    {% include 'front_office/therapy_session/_conflict_suggestions.html.twig' %}
+                </div>
+
+                <div class="field-group">
+                    {{ form_label(form.sessionStatus) }}
+                    {{ form_widget(form.sessionStatus) }}
+                    <div class="form-errors">{{ form_errors(form.sessionStatus) }}</div>
+                    <p class="field-helper">Use the dedicated cancel action when you need to record a cancellation reason.</p>
+                </div>
+
+                <div class="field-group">
+                    {{ form_label(form.sessionNotes) }}
+                    {{ form_widget(form.sessionNotes) }}
+                    <div class="form-errors">{{ form_errors(form.sessionNotes) }}</div>
+                </div>
+
+                <div class="therapy-form-actions">
+                    <a href="{{ path('front_therapist_dashboard') }}" class="btn-secondary">Back</a>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+        <aside class="side-panel">
+            <h2 class="section-title">Reminder</h2>
+            <p class="side-text">When you mark a session as completed, the patient can open it from their sessions page and leave feedback.</p>
+        </aside>
+    </section>
+{% endblock %}

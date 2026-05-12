@@ -1,0 +1,69 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Patient Feedback{% endblock %}
+
+{% macro renderStars(rating) %}
+    {% if rating is not null %}
+        <div class="star-rating">
+            {% for i in 1..5 %}
+                <span class="star {% if i <= rating %}star-filled{% endif %}">★</span>
+            {% endfor %}
+        </div>
+    {% else %}
+        <span class="text-muted">Not rated</span>
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">Patient feedback</h1>
+            <p class="section-subtitle">Review all feedback submitted by your patients about completed sessions.</p>
+        </div>
+        <div class="topbar-actions">
+            <a href="{{ path('front_therapist_dashboard') }}" class="btn-secondary">Back to Sessions</a>
+        </div>
+    </section>
+
+    <section class="surface-card mini-stats-row">
+        <span class="stat-chip">{{ feedbacks|length }} entries</span>
+        <span class="stat-chip">Average rating {{ avgRating is not null ? avgRating ~ '/5' : 'N/A' }}</span>
+    </section>
+
+    <section class="surface-card module-card-stack">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">All Feedback</h2>
+                <p class="section-subtitle">Feedback received from patients across all your therapy sessions.</p>
+            </div>
+        </div>
+
+        {% if feedbacks is empty %}
+            <div class="empty-state">
+                <p>No patient feedback has been submitted yet.</p>
+            </div>
+        {% else %}
+            <div class="session-table-wrap">
+                <div class="session-table session-table-head feedback-table-head" role="row">
+                    <div>Patient</div>
+                    <div>Session</div>
+                    <div>Rating</div>
+                    <div>Submitted</div>
+                    <div>Comment</div>
+                </div>
+
+                {% for feedback in feedbacks %}
+                    <article class="session-table session-table-row feedback-table-row" role="row">
+                        <div>{{ feedback.session and feedback.session.patient ? feedback.session.patient.name : 'Unknown patient' }}</div>
+                        <div>{{ feedback.session and feedback.session.sessionDate ? feedback.session.sessionDate|date('d M Y H:i') : 'Not linked' }}</div>
+                        <div class="star-cell">
+                            {{ _self.renderStars(feedback.rating) }}
+                        </div>
+                        <div>{{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : 'Recently' }}</div>
+                        <div class="feedback-comment-cell">{{ feedback.comment ?: 'No written feedback.' }}</div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

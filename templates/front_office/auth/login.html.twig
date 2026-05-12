@@ -1,0 +1,119 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}MindNest Login{% endblock %}
+
+{% block body %}
+    <section class="hero-panel auth-hero">
+        <div>
+            <span class="hero-kicker">Welcome Back</span>
+            <h1 class="hero-title">Sign in to move between content, sessions, and care follow-ups.</h1>
+            <p class="hero-subtitle">
+                Patients can manage appointments and feedback, therapists can review session work,
+                coaches can manage coaching plans, and admins can still jump into the BackOffice.
+            </p>
+
+            <div class="hero-stats auth-stat-grid">
+                <span class="stat-chip">Patient: john@mindnest.com / patient123</span>
+                <span class="stat-chip">Therapist: sarah@mindnest.com / therapist123</span>
+                <span class="stat-chip">Admin: admin@mindnest.com / admin123</span>
+                <span class="stat-chip">New role supported: Coach</span>
+            </div>
+        </div>
+
+        <div class="surface-card auth-card">
+            <h2 class="section-title">Sign In</h2>
+            <p class="section-subtitle">Use one of the active accounts from your database, or create a new one.</p>
+
+            {% for message in app.flashes('error') %}
+                <div class="flash flash-error">{{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('success') %}
+                <div class="flash flash-success">{{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('warning') %}
+                <div class="flash flash-warning">{{ message }}</div>
+            {% endfor %}
+            {% for message in app.flashes('hibp_warning') %}
+                <div class="flash flash-warning">⚠️ {{ message }}</div>
+            {% endfor %}
+            {% if error %}
+                <div class="flash flash-error">{{ error }}</div>
+            {% endif %}
+
+            {# ── Google Sign-In button ── #}
+            <a href="{{ path('auth_google') }}" class="btn-google">
+                <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+                    <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+                    <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
+                    <path d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332z" fill="#FBBC05"/>
+                    <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 7.294C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+                </svg>
+                Continue with Google
+            </a>
+
+            <div class="auth-divider">
+                <span>or sign in with email</span>
+            </div>
+
+            <form method="post" action="{{ path('login') }}" class="auth-form" novalidate>
+                <input type="hidden" name="_token" value="{{ csrf_token('mindnest_login') }}">
+
+                <div class="field-group">
+                    <label for="login_email">Email</label>
+                    <input id="login_email" type="email" name="email" value="{{ last_email|default('') }}"
+                           placeholder="you@example.com" autocomplete="email" required>
+                </div>
+
+                <div class="field-group">
+                    <label for="login_password">Password</label>
+                    <input id="login_password" type="password" name="password"
+                           placeholder="Your password" autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="btn-primary auth-submit">Sign In</button>
+            </form>
+
+            <p class="section-subtitle"><a href="{{ path('forgot_password') }}">Forgot your password?</a></p>
+            <p class="section-subtitle">Don't have an account yet? <a href="{{ path('signup') }}">Create one here</a>.</p>
+        </div>
+    </section>
+
+    <style>
+        .btn-google {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 20px;
+            background: #fff;
+            color: #3c4043;
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: background 0.15s, box-shadow 0.15s;
+            margin-bottom: 4px;
+        }
+        .btn-google:hover {
+            background: #f8f9fa;
+            box-shadow: 0 1px 3px rgba(60,64,67,.2);
+        }
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0 4px;
+            color: #999;
+            font-size: 13px;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e5e5e5;
+        }
+    </style>
+{% endblock %}

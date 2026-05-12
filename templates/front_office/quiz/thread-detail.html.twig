@@ -1,0 +1,333 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Quiz DM{% endblock %}
+
+{% block body %}
+    <section class="surface-card module-card-stack">
+        <div style="display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+            <div>
+                <h1 class="section-title">DM with {{ partner.name }}</h1>
+                <p class="section-subtitle">Private conversation for people who both took "{{ quiz.title }}".</p>
+            </div>
+            <a class="btn-secondary" href="{{ path('front_quiz_discussions', {id: quiz.id}) }}">Back to participants</a>
+        </div>
+
+        <div class="feed-list" style="margin-top: 20px;">
+            {% for message in messages %}
+                <article class="feed-card" style="display: block; background: {{ message.sender.id == app.session.get('user_id') ? '#eff6ff' : '#f8fafc' }};">
+                    <div class="feed-body">
+                        <div class="feed-meta" style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                                <span>{{ message.sender.name }}</span>
+                                <span>{{ message.createdAt ? message.createdAt|date('d M Y H:i') : '' }}</span>
+                            </div>
+                            {% if message.sender.id == app.session.get('user_id') %}
+                                <form method="post" action="{{ path('front_quiz_dm_delete_message', {'id': quiz.id, 'user': partner.id, 'messageId': message.id}) }}" onsubmit="return confirm('Delete this message?');" style="margin: 0;">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('quiz_dm_delete_' ~ message.id) }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 6px 12px;">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                        {% if message.message %}
+                            <p class="feed-desc" style="margin: 10px 0 0 0; white-space: pre-wrap;">{{ message.message }}</p>
+                        {% endif %}
+                        {% if message.gifUrl %}
+                            <div style="margin-top: 12px;">
+                                <img src="{{ message.gifUrl }}" alt="GIF message" style="max-width: 280px; width: 100%; border-radius: 14px; border: 1px solid #cbd5e1;">
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state">No messages yet. Start the DM.</div>
+            {% endfor %}
+        </div>
+
+        <form method="post" style="display: grid; gap: 14px; margin-top: 20px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('quiz_dm_' ~ quiz.id ~ '_' ~ partner.id) }}">
+            <input type="hidden" id="quiz-dm-gif-url" name="gif_url">
+            <label for="quiz-dm-message" style="font-weight: 600; color: #1e293b;">Message</label>
+            <textarea id="quiz-dm-message" name="message" rows="4" placeholder="Write your message..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; resize: vertical;"></textarea>
+
+            <div style="padding: 16px; border: 1px solid #dbeafe; border-radius: 14px; background: #f8fbff;">
+                <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <label for="gif-search-input" style="font-weight: 600; color: #1e293b;">Add a GIF</label>
+                    <button type="button" id="gif-toggle-btn" class="btn-secondary">Search GIFs</button>
+                </div>
+
+                <div id="gif-picker-panel" style="display: none; margin-top: 14px;">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input id="gif-search-input" type="text" placeholder="Search for a GIF..." style="flex: 1 1 240px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px;">
+                        <button type="button" id="gif-search-btn" class="btn-primary">Find GIFs</button>
+                    </div>
+
+                    <div id="gif-selected-preview" style="display: none; margin-top: 14px; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;">
+                        <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px;">
+                            <strong style="color: #1e293b;">Selected GIF</strong>
+                            <button type="button" id="gif-clear-btn" class="btn-secondary">Remove</button>
+                        </div>
+                        <img id="gif-selected-image" src="" alt="Selected GIF" style="max-width: 260px; width: 100%; border-radius: 12px;">
+                    </div>
+
+                    <div id="gif-search-status" style="display: none; margin-top: 12px; color: #64748b;"></div>
+                    <div id="gif-results" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 14px;"></div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <button class="btn-primary" type="submit">Send</button>
+            </div>
+        </form>
+
+        <section style="margin-top: 24px; padding: 18px; border-radius: 16px; border: 1px solid #c7d2fe; background: linear-gradient(135deg, #eef2ff 0%, #f8fbff 100%);">
+            <div style="display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h2 style="margin: 0; color: #312e81; font-size: 1.1rem;">Play Sudoku While You Wait</h2>
+                    <p style="margin: 6px 0 0 0; color: #475569;">Load a fresh puzzle without leaving the DM.</p>
+                </div>
+                <button type="button" id="load-sudoku-btn" class="btn-primary">New Sudoku</button>
+            </div>
+
+            <div id="sudoku-status" style="display: none; margin-top: 14px; color: #475569;"></div>
+
+            <div id="sudoku-panel" style="display: none; margin-top: 18px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px;">
+                    <div id="sudoku-difficulty" style="font-weight: 700; color: #1e293b;"></div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" id="check-sudoku-btn" class="btn-secondary">Check</button>
+                        <button type="button" id="reveal-sudoku-btn" class="btn-secondary">Reveal</button>
+                    </div>
+                </div>
+                <div id="sudoku-board" style="display: grid; grid-template-columns: repeat(9, 1fr); gap: 0; max-width: 540px; border: 2px solid #334155; background: #334155;"></div>
+            </div>
+        </section>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toggleButton = document.getElementById('gif-toggle-btn');
+            const pickerPanel = document.getElementById('gif-picker-panel');
+            const searchButton = document.getElementById('gif-search-btn');
+            const searchInput = document.getElementById('gif-search-input');
+            const resultsNode = document.getElementById('gif-results');
+            const statusNode = document.getElementById('gif-search-status');
+            const selectedPreview = document.getElementById('gif-selected-preview');
+            const selectedImage = document.getElementById('gif-selected-image');
+            const clearButton = document.getElementById('gif-clear-btn');
+            const gifUrlInput = document.getElementById('quiz-dm-gif-url');
+            const sudokuLoadButton = document.getElementById('load-sudoku-btn');
+            const sudokuCheckButton = document.getElementById('check-sudoku-btn');
+            const sudokuRevealButton = document.getElementById('reveal-sudoku-btn');
+            const sudokuStatus = document.getElementById('sudoku-status');
+            const sudokuPanel = document.getElementById('sudoku-panel');
+            const sudokuBoard = document.getElementById('sudoku-board');
+            const sudokuDifficulty = document.getElementById('sudoku-difficulty');
+            let sudokuPuzzle = null;
+            let sudokuSolution = null;
+
+            function setSelectedGif(url) {
+                gifUrlInput.value = url || '';
+
+                if (!url) {
+                    selectedPreview.style.display = 'none';
+                    selectedImage.src = '';
+                    return;
+                }
+
+                selectedImage.src = url;
+                selectedPreview.style.display = 'block';
+            }
+
+            toggleButton.addEventListener('click', function () {
+                pickerPanel.style.display = pickerPanel.style.display === 'none' ? 'block' : 'none';
+            });
+
+            clearButton.addEventListener('click', function () {
+                setSelectedGif('');
+            });
+
+            searchButton.addEventListener('click', async function () {
+                const query = searchInput.value.trim();
+                resultsNode.innerHTML = '';
+
+                if (!query) {
+                    statusNode.style.display = 'block';
+                    statusNode.textContent = 'Enter a search term first.';
+                    return;
+                }
+
+                statusNode.style.display = 'block';
+                statusNode.textContent = 'Searching GIFs...';
+
+                try {
+                    const response = await fetch(`{{ path('front_quiz_dm_gif_search', {'id': quiz.id, 'user': partner.id}) }}?q=${encodeURIComponent(query)}`, {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || !Array.isArray(payload.results)) {
+                        statusNode.textContent = payload.error || 'Could not load GIFs.';
+                        return;
+                    }
+
+                    if (payload.results.length === 0) {
+                        statusNode.textContent = 'No GIFs found.';
+                        return;
+                    }
+
+                    statusNode.style.display = 'none';
+                    payload.results.forEach(function (gif) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.style.cssText = 'border: 1px solid #cbd5e1; border-radius: 12px; padding: 6px; background: white; cursor: pointer;';
+                        button.innerHTML = `<img src="${gif.preview}" alt="${gif.title || 'GIF'}" style="width: 100%; height: 110px; object-fit: cover; border-radius: 8px;">`;
+                        button.addEventListener('click', function () {
+                            setSelectedGif(gif.url);
+                        });
+                        resultsNode.appendChild(button);
+                    });
+                } catch (error) {
+                    statusNode.style.display = 'block';
+                    statusNode.textContent = 'Could not load GIFs.';
+                }
+            });
+
+            function renderSudokuBoard(grid, solution, reveal) {
+                sudokuBoard.innerHTML = '';
+
+                grid.forEach(function (row, rowIndex) {
+                    row.forEach(function (cell, colIndex) {
+                        const input = document.createElement('input');
+                        const fixed = cell !== null && cell !== 0;
+                        input.type = 'text';
+                        input.inputMode = 'numeric';
+                        input.maxLength = 1;
+                        input.value = fixed ? String(cell) : (reveal ? String(solution[rowIndex][colIndex]) : '');
+                        input.disabled = fixed || reveal;
+                        input.dataset.row = String(rowIndex);
+                        input.dataset.col = String(colIndex);
+                        input.style.cssText = 'width: 100%; aspect-ratio: 1 / 1; border: 1px solid #94a3b8; text-align: center; font-size: 1.05rem; font-weight: 700; color: #1e293b; background: ' + (fixed ? '#dbeafe' : '#ffffff') + ';';
+
+                        if (rowIndex % 3 === 0) {
+                            input.style.borderTopWidth = '2px';
+                            input.style.borderTopColor = '#334155';
+                        }
+                        if (colIndex % 3 === 0) {
+                            input.style.borderLeftWidth = '2px';
+                            input.style.borderLeftColor = '#334155';
+                        }
+                        if (rowIndex === 8) {
+                            input.style.borderBottomWidth = '2px';
+                            input.style.borderBottomColor = '#334155';
+                        }
+                        if (colIndex === 8) {
+                            input.style.borderRightWidth = '2px';
+                            input.style.borderRightColor = '#334155';
+                        }
+
+                        input.addEventListener('input', function () {
+                            this.value = this.value.replace(/[^1-9]/g, '').slice(0, 1);
+                            this.style.color = '#1e293b';
+                            this.style.background = '#ffffff';
+                        });
+
+                        sudokuBoard.appendChild(input);
+                    });
+                });
+            }
+
+            async function loadSudoku() {
+                sudokuStatus.style.display = 'block';
+                sudokuStatus.textContent = 'Loading Sudoku...';
+                sudokuPanel.style.display = 'none';
+
+                try {
+                    const response = await fetch(`{{ path('front_quiz_dm_sudoku', {'id': quiz.id, 'user': partner.id}) }}`, {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || !Array.isArray(payload.grid) || !Array.isArray(payload.solution)) {
+                        sudokuStatus.textContent = payload.error || 'Could not load Sudoku.';
+                        return;
+                    }
+
+                    sudokuPuzzle = payload.grid;
+                    sudokuSolution = payload.solution;
+                    sudokuDifficulty.textContent = `Difficulty: ${payload.difficulty || 'unknown'}`;
+                    renderSudokuBoard(sudokuPuzzle, sudokuSolution, false);
+                    sudokuPanel.style.display = 'block';
+                    sudokuStatus.style.display = 'none';
+                } catch (error) {
+                    sudokuStatus.style.display = 'block';
+                    sudokuStatus.textContent = 'Could not load Sudoku.';
+                }
+            }
+
+            sudokuLoadButton.addEventListener('click', loadSudoku);
+
+            sudokuCheckButton.addEventListener('click', function () {
+                if (!sudokuPuzzle || !sudokuSolution) {
+                    sudokuStatus.style.display = 'block';
+                    sudokuStatus.textContent = 'Load a Sudoku first.';
+                    return;
+                }
+
+                const cells = sudokuBoard.querySelectorAll('input');
+                let complete = true;
+                let hasErrors = false;
+
+                cells.forEach(function (input) {
+                    const row = Number(input.dataset.row);
+                    const col = Number(input.dataset.col);
+                    const fixed = sudokuPuzzle[row][col] !== null && sudokuPuzzle[row][col] !== 0;
+
+                    if (fixed) {
+                        return;
+                    }
+
+                    const value = input.value.trim();
+                    if (value === '') {
+                        complete = false;
+                        input.style.background = '#ffffff';
+                        return;
+                    }
+
+                    if (Number(value) !== Number(sudokuSolution[row][col])) {
+                        hasErrors = true;
+                        input.style.background = '#fee2e2';
+                        input.style.color = '#b91c1c';
+                    } else {
+                        input.style.background = '#dcfce7';
+                        input.style.color = '#166534';
+                    }
+                });
+
+                sudokuStatus.style.display = 'block';
+                if (hasErrors) {
+                    sudokuStatus.textContent = 'Some cells are incorrect.';
+                } else if (!complete) {
+                    sudokuStatus.textContent = 'So far so good. Keep going.';
+                } else {
+                    sudokuStatus.textContent = 'Solved.';
+                }
+            });
+
+            sudokuRevealButton.addEventListener('click', function () {
+                if (!sudokuPuzzle || !sudokuSolution) {
+                    sudokuStatus.style.display = 'block';
+                    sudokuStatus.textContent = 'Load a Sudoku first.';
+                    return;
+                }
+
+                renderSudokuBoard(sudokuPuzzle, sudokuSolution, true);
+                sudokuStatus.style.display = 'block';
+                sudokuStatus.textContent = 'Solution revealed.';
+            });
+        });
+    </script>
+{% endblock %}

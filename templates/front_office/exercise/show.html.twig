@@ -1,0 +1,176 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}{{ exercise.title }} | Exercise{% endblock %}
+
+{% block body %}
+    {% set achievementFlash = app.flashes('achievement')|first %}
+    {% set badgeAssets = {
+        'calm_starter': 'assets/badges/calm-starter.svg',
+        'focus_builder': 'assets/badges/focus-builder.svg',
+        'consistency_hero': 'assets/badges/consistency-hero.svg',
+        'grounding_explorer': 'assets/badges/grounding-explorer.svg'
+    } %}
+    {% if achievementFlash %}
+        {% set unlockedBadge = achievementFlash.newBadges|first %}
+        <dialog class="achievement-popup" id="achievement-popup" aria-labelledby="achievement-title">
+            <div class="achievement-dialog" role="document">
+                <button class="achievement-close" type="button" aria-label="Close achievement popup" data-achievement-close>&times;</button>
+                <div class="achievement-kicker">Achievement unlocked</div>
+                <h2 class="section-title achievement-title" id="achievement-title">+{{ achievementFlash.xpEarned }} XP for {{ exercise.title }}</h2>
+                <p class="section-subtitle achievement-subtitle">Level {{ achievementFlash.level }} | {{ achievementFlash.totalXp }} XP total</p>
+
+                {% if unlockedBadge %}
+                    <div class="achievement-medal-row">
+                        <article class="achievement-medal">
+                            <img
+                                class="achievement-medal-image"
+                                src="{{ asset(badgeAssets[unlockedBadge.key]|default('assets/badges/calm-starter.svg')) }}"
+                                alt="{{ unlockedBadge.name }}"
+                            >
+                            <div class="achievement-badge-name">{{ unlockedBadge.name }}</div>
+                        </article>
+                    </div>
+                {% endif %}
+
+                <audio id="achievement-sound" preload="auto" autoplay>
+                    <source src="{{ asset('assets/audio/achievement-unlock.mp3') }}" type="audio/mpeg">
+                </audio>
+            </div>
+        </dialog>
+    {% endif %}
+
+    <section class="hero-panel is-detail">
+        <div>
+            <div class="detail-top-actions">
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_show', {'planId': exercise.coachingPlan.planId}) }}">{{ coach_ui('exercise.back_to_plan') }}</a>
+                {% include 'front_office/coaching/_language_switch.html.twig' %}
+                {% if canManageExercise %}
+                    <a class="btn-soft" href="{{ path('front_exercise_edit', {'exerciseId': exercise.exerciseId}) }}">{{ coach_ui('exercise.edit') }}</a>
+                {% endif %}
+            </div>
+
+            <span class="hero-kicker">{{ coach_ui('exercise.title') }}</span>
+            <h1 class="hero-title">{{ coach_text(exercise.title) }}</h1>
+
+            <div class="detail-stats">
+                <span class="stat-chip">{{ exercise.duration }} {{ coach_ui('exercise.minutes') }}</span>
+                <span class="stat-chip">{{ coach_difficulty(exercise.difficultyLevel) }}</span>
+                <span class="stat-chip">{{ coach_text(exercise.coachingPlan.title) }}</span>
+                <span class="stat-chip">{{ progressStatus }}</span>
+            </div>
+        </div>
+
+        <div class="hero-side">
+            <div class="hero-feature-card">
+                <div class="hero-feature-media">
+                    {% if exerciseImage %}
+                        <img src="{{ asset('uploads/exercises/' ~ exerciseImage) }}" alt="{{ exercise.title }}">
+                    {% else %}
+                        <div class="hero-feature-placeholder">Exercise</div>
+                    {% endif %}
+                </div>
+
+                {% if canManageExercise %}
+                    <form method="post" action="{{ path('front_exercise_delete', {'exerciseId': exercise.exerciseId}) }}" onsubmit="return confirm('Delete this exercise?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('front_delete_exercise_' ~ exercise.exerciseId) }}">
+                        <button class="btn-danger" type="submit">{{ coach_ui('exercise.delete') }}</button>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{{ path('front_exercise_progress', {'exerciseId': exercise.exerciseId}) }}" class="progress-update-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('front_progress_exercise_' ~ exercise.exerciseId) }}">
+                    <label class="progress-select-label" for="exercise-progress-status">{{ coach_ui('exercise.your_status') }}</label>
+                    <select id="exercise-progress-status" name="status">
+                        {% for status in progressStatuses %}
+                            <option value="{{ status }}" {{ progressStatus == status ? 'selected' : '' }}>{{ coach_difficulty(status) }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn-primary" type="submit">{{ coach_ui('exercise.save_progress') }}</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="detail-layout">
+        <div class="detail-main">
+            <article class="detail-card">
+                <h2 class="section-title">Description</h2>
+                <div class="detail-body">{{ coach_text(exercise.description) }}</div>
+            </article>
+        </div>
+
+        <aside class="detail-side">
+            <article class="side-panel">
+                <h2 class="section-title">{{ coach_ui('exercise.details') }}</h2>
+                <ul class="side-list">
+                    <li><span>{{ coach_ui('form.exercise_snapshot') }}</span><strong class="side-value">{{ exercise.duration }} min</strong></li>
+                    <li><span>{{ coach_ui('form.difficulty') }}</span><strong class="side-value">{{ coach_difficulty(exercise.difficultyLevel) }}</strong></li>
+                    <li><span>{{ coach_ui('detail.coaching_plan') }}</span><strong class="side-value">{{ coach_text(exercise.coachingPlan.title) }}</strong></li>
+                    <li><span>{{ coach_ui('exercise.your_status') }}</span><strong class="side-value">{{ progressStatus }}</strong></li>
+                </ul>
+            </article>
+        </aside>
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const popup = document.getElementById('achievement-popup');
+            const sound = document.getElementById('achievement-sound');
+
+            if (!popup) {
+                return;
+            }
+
+            if (typeof popup.showModal === 'function') {
+                popup.showModal();
+            } else {
+                popup.setAttribute('open', 'open');
+            }
+
+            popup.classList.add('is-visible');
+
+            const tryPlaySound = function () {
+                if (!sound) {
+                    return;
+                }
+
+                const playPromise = sound.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(function () {});
+                }
+            };
+
+            tryPlaySound();
+            window.addEventListener('pointerdown', tryPlaySound, { once: true });
+            window.addEventListener('keydown', tryPlaySound, { once: true });
+
+            popup.querySelectorAll('[data-achievement-close]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    popup.classList.remove('is-visible');
+                    if (typeof popup.close === 'function') {
+                        popup.close();
+                    } else {
+                        popup.removeAttribute('open');
+                    }
+                });
+            });
+
+            window.setTimeout(function () {
+                if (!popup.open) {
+                    return;
+                }
+
+                popup.classList.remove('is-visible');
+                if (typeof popup.close === 'function') {
+                    popup.close();
+                } else {
+                    popup.removeAttribute('open');
+                }
+            }, 5200);
+        });
+    </script>
+{% endblock %}
+

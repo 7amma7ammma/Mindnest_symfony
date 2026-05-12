@@ -1,0 +1,37 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}New Feedback{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">Session Reflection</span>
+            <h1 class="hero-title">Capture what the session felt like while it is still fresh.</h1>
+            <p class="hero-subtitle">Pick the session, choose a rating, and add a short comment about the experience.</p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">Helpful prompts</h2>
+            <ul class="side-list">
+                <li><span>What felt useful?</span><strong class="side-value">Highlight it</strong></li>
+                <li><span>What could improve?</span><strong class="side-value">Be honest</strong></li>
+                <li><span>Rating</span><strong class="side-value">1 to 5</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="detail-layout therapy-form-layout">
+        <div class="surface-card therapy-form-panel">
+            <h2 class="section-title">Feedback Details</h2>
+            {% include 'front_office/session_feedback/_form.html.twig' with {
+                form: form,
+                cancel_path: selectedSession ? path('front_session_show', {id: selectedSession.id}) : path('front_session_index'),
+                submit_label: 'Save Feedback'
+            } only %}
+        </div>
+
+        <aside class="side-panel">
+            <p class="side-text">Your feedback stays tied to the session so you can revisit the context later from either module.</p>
+        </aside>
+    </section>
+{% endblock %}

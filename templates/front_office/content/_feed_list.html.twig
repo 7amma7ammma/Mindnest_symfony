@@ -1,0 +1,7 @@
+<div class="feed-list">
+    {% if contents is empty %}
+        <div class="empty-state">No content matches the current filter.</div>
+    {% else %}
+        {% include 'front_office/content/_feed_items.html.twig' with { contents: contents } only %}
+    {% endif %}
+</div>

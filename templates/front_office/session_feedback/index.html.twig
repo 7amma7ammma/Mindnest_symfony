@@ -1,0 +1,321 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Session Feedback{% endblock %}
+
+{% macro renderStars(rating) %}
+    {% if rating is not null %}
+        <div class="star-rating">
+            {% for i in 1..5 %}
+                <span class="star {% if i <= rating %}star-filled{% endif %}">★</span>
+            {% endfor %}
+        </div>
+    {% else %}
+        <span class="no-rating">Not rated</span>
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+<style>
+/* ── Layout ── */
+.feedback-page { display:flex;flex-direction:column;gap:1.5rem; }
+.surface-card { background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.25rem 1.5rem; }
+.page-topbar { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem; }
+.topbar-actions { display:flex;gap:.6rem; }
+
+/* ── Stats ── */
+.stats-row { display:flex;gap:.6rem;flex-wrap:wrap; }
+.stat-chip { padding:.35rem .85rem;border-radius:20px;font-size:.78rem;font-weight:600;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0; }
+
+/* ── Grid ── */
+.feedback-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(310px,1fr));
+    gap:1.1rem;
+}
+
+/* ── Feedback card ── */
+.feedback-card {
+    background:#fff;border:1px solid #e2e8f0;border-radius:14px;
+    padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.85rem;
+    transition:box-shadow .18s,transform .18s;position:relative;overflow:hidden;
+}
+.feedback-card:hover { box-shadow:0 6px 24px rgba(0,0,0,.08);transform:translateY(-2px); }
+.feedback-card::before {
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--accent,#3b82f6);border-radius:14px 14px 0 0;
+}
+.feedback-card.sent-positive { --accent:#10b981; }
+.feedback-card.sent-negative { --accent:#ef4444; }
+.feedback-card.sent-neutral  { --accent:#6b7280; }
+.feedback-card.sent-mixed    { --accent:#f59e0b; }
+.feedback-card.sent-unknown  { --accent:#3b82f6; }
+
+/* Card header */
+.card-header { display:flex;justify-content:space-between;align-items:center;gap:.5rem; }
+.card-therapist { font-size:.97rem;font-weight:700;color:#0f172a; }
+.card-date { font-size:.75rem;color:#94a3b8; }
+
+/* Stars */
+.star-rating { display:flex;gap:1px; }
+.star { font-size:1rem;color:#d1d5db; }
+.star-filled { color:#f59e0b; }
+.no-rating { font-size:.78rem;color:#9ca3af; }
+
+/* Session info */
+.card-session-meta { display:flex;gap:.4rem;flex-wrap:wrap; }
+.meta-chip {
+    display:inline-flex;align-items:center;gap:.25rem;
+    padding:.2rem .6rem;background:#f8fafc;border:1px solid #e2e8f0;
+    border-radius:6px;font-size:.74rem;color:#475569;
+}
+
+/* Sentiment badge — shown on card (no accuracy) */
+.sentiment-badge {
+    display:inline-flex;align-items:center;gap:.35rem;
+    padding:.25rem .75rem;border-radius:20px;font-size:.75rem;font-weight:700;
+    text-transform:capitalize;
+}
+.sentiment-positive { background:#d1fae5;color:#065f46; }
+.sentiment-negative { background:#fee2e2;color:#991b1b; }
+.sentiment-neutral  { background:#f3f4f6;color:#374151; }
+.sentiment-mixed    { background:#fef9c3;color:#92400e; }
+.sentiment-dot { width:7px;height:7px;border-radius:50%;background:currentColor; }
+
+/* Comment preview */
+.comment-preview {
+    font-size:.83rem;color:#475569;line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* Actions */
+.card-actions { display:flex;gap:.45rem;flex-wrap:wrap;padding-top:.6rem;border-top:1px solid #f1f5f9;margin-top:auto; }
+.btn-xs {
+    padding:.28rem .75rem;border-radius:7px;font-size:.76rem;font-weight:600;
+    cursor:pointer;border:none;text-decoration:none;display:inline-flex;align-items:center;gap:.3rem;
+    transition:background .15s,transform .1s;
+}
+.btn-xs:hover { transform:translateY(-1px); }
+.btn-view    { background:#f1f5f9;color:#334155; }
+.btn-view:hover { background:#e2e8f0; }
+.btn-edit    { background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe; }
+.btn-edit:hover { background:#dbeafe; }
+.btn-danger  { background:#fff0f0;color:#dc2626;border:1px solid #fecaca; }
+.btn-danger:hover { background:#fee2e2; }
+
+/* ── Detail modal ── */
+.modal-overlay {
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;
+    align-items:center;justify-content:center;padding:1rem;
+}
+.modal-overlay.open { display:flex; }
+.modal-box {
+    background:#fff;border-radius:16px;padding:1.75rem;max-width:520px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.2);position:relative;max-height:90vh;overflow-y:auto;
+}
+.modal-close {
+    position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.3rem;
+    cursor:pointer;color:#6b7280;line-height:1;
+}
+.modal-close:hover { color:#111; }
+.modal-title { font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:1.25rem; }
+.modal-row { display:flex;justify-content:space-between;align-items:flex-start;padding:.6rem 0;border-bottom:1px solid #f1f5f9;gap:1rem; }
+.modal-row:last-child { border-bottom:none; }
+.modal-label { font-size:.78rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.04em;flex-shrink:0; }
+.modal-value { font-size:.85rem;color:#1e293b;text-align:right;flex:1; }
+.modal-comment { font-size:.85rem;color:#374151;line-height:1.6;margin-top:.5rem;background:#f8fafc;padding:.85rem;border-radius:8px; }
+
+/* accuracy badge — only in modal */
+.accuracy-badge {
+    display:inline-flex;align-items:center;gap:.4rem;
+    padding:.3rem .85rem;border-radius:20px;font-size:.8rem;font-weight:700;
+    background:#ede9fe;color:#6d28d9;
+}
+
+.empty-state { text-align:center;padding:3rem 1rem;color:#94a3b8; }
+.empty-state p { margin-bottom:1rem;font-size:.95rem; }
+</style>
+
+<div class="feedback-page">
+
+    {# ── Topbar ── #}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">Session Feedback</h1>
+            <p class="section-subtitle">Review your submitted feedback and update it whenever needed.</p>
+        </div>
+        <div class="topbar-actions">
+            <a href="{{ path('front_session_index') }}" class="btn-secondary">View Sessions</a>
+            <a href="{{ path('front_feedback_new') }}" class="btn-primary">+ New Feedback</a>
+        </div>
+    </section>
+
+    {# ── Stats ── #}
+    <div class="stats-row">
+        <span class="stat-chip">💬 {{ feedbacks|length }} entries</span>
+        <span class="stat-chip">⭐ Average {{ avgRating is not null ? avgRating ~ '/5' : 'N/A' }}</span>
+    </div>
+
+    {# ── Cards ── #}
+    <section class="surface-card">
+        <div style="margin-bottom:1.25rem;">
+            <h2 class="section-title">Your Feedback</h2>
+            <p class="section-subtitle">Each entry is connected to one therapy session.</p>
+        </div>
+
+        {% if feedbacks is empty %}
+            <div class="empty-state">
+                <p>You have not submitted any feedback yet.</p>
+                <a href="{{ path('front_feedback_new') }}" class="btn-primary">Leave your first note</a>
+            </div>
+        {% else %}
+            <div class="feedback-grid">
+                {% for feedback in feedbacks %}
+                {% set sentClass = feedback.sentiment ? 'sent-' ~ feedback.sentiment|lower : 'sent-unknown' %}
+                <article class="feedback-card {{ sentClass }}">
+
+                    {# Header #}
+                    <div class="card-header">
+                        <span class="card-therapist">
+                            {{ feedback.session and feedback.session.psychologist ? feedback.session.psychologist.name : 'Unknown therapist' }}
+                        </span>
+                        <span class="card-date">
+                            {{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : 'Recently' }}
+                        </span>
+                    </div>
+
+                    {# Stars #}
+                    {{ _self.renderStars(feedback.rating) }}
+
+                    {# Session meta #}
+                    {% if feedback.session and feedback.session.sessionDate %}
+                    <div class="card-session-meta">
+                        <span class="meta-chip">📅 {{ feedback.session.sessionDate|date('d M Y') }}</span>
+                        <span class="meta-chip">🕐 {{ feedback.session.sessionDate|date('H:i') }}</span>
+                    </div>
+                    {% endif %}
+
+                    {# Sentiment badge — NO accuracy here, only label #}
+                    <div>
+                        {% if feedback.sentiment %}
+                            <span class="sentiment-badge sentiment-{{ feedback.sentiment|lower }}">
+                                <span class="sentiment-dot"></span>
+                                {{ feedback.sentiment }}
+                            </span>
+                        {% else %}
+                            <span style="color:#9ca3af;font-size:.78rem;">No sentiment yet</span>
+                        {% endif %}
+                    </div>
+
+                    {# Comment preview #}
+                    {% if feedback.comment %}
+                        <p class="comment-preview">{{ feedback.comment }}</p>
+                    {% endif %}
+
+                    {# Actions #}
+                    <div class="card-actions">
+                        {# "View" opens modal with full details + accuracy #}
+                        <button class="btn-xs btn-view"
+                                onclick="openModal('modal-{{ feedback.id }}')">
+                            View
+                        </button>
+                        <a href="{{ path('front_feedback_edit', {id: feedback.id}) }}" class="btn-xs btn-edit">Edit</a>
+                        <form method="post" action="{{ path('front_feedback_delete', {id: feedback.id}) }}"
+                              style="margin:0;" onsubmit="return confirm('Delete this feedback?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_feedback_' ~ feedback.id) }}">
+                            <button type="submit" class="btn-xs btn-danger">Delete</button>
+                        </form>
+                    </div>
+
+                </article>
+
+                {# ── Detail modal (accuracy shown here only) ── #}
+                <div class="modal-overlay" id="modal-{{ feedback.id }}" onclick="closeModalOnOverlay(event, this)">
+                    <div class="modal-box">
+                        <button class="modal-close" onclick="closeModal('modal-{{ feedback.id }}')">✕</button>
+                        <div class="modal-title">Feedback Detail</div>
+
+                        <div class="modal-row">
+                            <span class="modal-label">Therapist</span>
+                            <span class="modal-value">{{ feedback.session and feedback.session.psychologist ? feedback.session.psychologist.name : '—' }}</span>
+                        </div>
+                        <div class="modal-row">
+                            <span class="modal-label">Session date</span>
+                            <span class="modal-value">{{ feedback.session and feedback.session.sessionDate ? feedback.session.sessionDate|date('d M Y, H:i') : '—' }}</span>
+                        </div>
+                        <div class="modal-row">
+                            <span class="modal-label">Submitted</span>
+                            <span class="modal-value">{{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : '—' }}</span>
+                        </div>
+                        <div class="modal-row">
+                            <span class="modal-label">Rating</span>
+                            <span class="modal-value">{{ _self.renderStars(feedback.rating) }}</span>
+                        </div>
+                        <div class="modal-row">
+                            <span class="modal-label">Sentiment</span>
+                            <span class="modal-value">
+                                {% if feedback.sentiment %}
+                                    <span class="sentiment-badge sentiment-{{ feedback.sentiment|lower }}">
+                                        {{ feedback.sentiment }}
+                                    </span>
+                                {% else %}—{% endif %}
+                            </span>
+                        </div>
+                        {% if feedback.sentimentScore %}
+                        <div class="modal-row">
+                            <span class="modal-label">AI Accuracy</span>
+                            <span class="modal-value">
+                                <span class="accuracy-badge">
+                                    🤖 {{ (feedback.sentimentScore * 100)|round }}% confidence
+                                </span>
+                            </span>
+                        </div>
+                        {% endif %}
+                        {% if feedback.comment %}
+                        <div style="margin-top:.75rem;">
+                            <div class="modal-label" style="margin-bottom:.4rem;">Comment</div>
+                            <div class="modal-comment">{{ feedback.comment }}</div>
+                        </div>
+                        {% endif %}
+                        {% if feedback.session %}
+                        <div style="margin-top:1rem;">
+                            <a href="{{ path('front_session_show', {id: feedback.session.id}) }}" class="btn-xs btn-view">
+                                View Session →
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+
+<script>
+function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
+}
+function closeModalOnOverlay(e, overlay) {
+    if (e.target === overlay) {
+        overlay.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.open').forEach(function(m) {
+            m.classList.remove('open');
+        });
+        document.body.style.overflow = '';
+    }
+});
+</script>
+
+{% endblock %}

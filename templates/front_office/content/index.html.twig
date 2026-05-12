@@ -1,0 +1,649 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}MindNest FrontOffice{% endblock %}
+
+{% block body %}
+    <section class="hero-panel">
+        <div>
+            <span class="hero-kicker">FrontOffice Experience</span>
+            <h1 class="hero-title">Discover videos, articles, and podcasts that support your well-being.</h1>
+            <p class="hero-subtitle">
+                Explore trusted content on mindfulness, stress, sleep, habits, and mental wellness through featured picks and a live, searchable feed.
+            </p>
+
+            <div class="hero-search-shell">
+                <form class="hero-search" method="get" action="{{ path('front_content_index') }}">
+                    <input id="hero-search-input" type="text" name="q" value="{{ filters.q }}" placeholder="Search title, description, or category..." autocomplete="off">
+                    <button class="btn-primary" type="submit">Search</button>
+                </form>
+
+                <div class="search-suggestion-panel" id="search-suggestion-panel" data-search-suggestions-url="{{ path('front_content_search_suggestions') }}" hidden>
+                    <div class="search-suggestion-head">Open a post directly</div>
+                    <div class="search-suggestion-list" id="search-suggestion-list"></div>
+                </div>
+            </div>
+
+            <div class="hero-stats">
+                <span class="stat-chip" data-live-visible-results-label>{{ feedMeta.totalCount }} matching results</span>
+                <span class="stat-chip">{{ featuredContents|length }} featured picks</span>
+                <span class="stat-chip">{{ categories|length }} categories</span>
+            </div>
+        </div>
+
+        <div class="hero-side">
+            <div class="hero-feature-card spotlight-card">
+                {% set spotlightDisabled = featuredContents|length < 2 %}
+                {% if featuredContents is not empty %}
+                    <button class="spotlight-arrow is-left" type="button" aria-label="Show previous spotlight post" data-spotlight-prev {{ spotlightDisabled ? 'disabled' : '' }}>
+                        &#8249;
+                    </button>
+
+                    <div class="spotlight-viewport">
+                        {% for spotlight in featuredContents %}
+                            <article class="spotlight-slide {{ loop.first ? 'is-active' : '' }}" data-spotlight-slide>
+                                <div class="hero-feature-media">
+                                    {% if spotlight.imageUrl %}
+                                        <img src="{{ spotlight.imageUrl }}" alt="{{ spotlight.title }}">
+                                    {% else %}
+                                        <div class="hero-feature-placeholder">{{ spotlight.type|slice(0, 1)|upper }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="featured-meta">
+                                    <span>{{ spotlight.type }}</span>
+                                    <span>{{ spotlight.category ?: 'General' }}</span>
+                                    <span>Score <span data-score-content="{{ spotlight.id }}">{{ spotlight.score }}</span></span>
+                                </div>
+                                <div>
+                                    <h2 class="featured-title">{{ spotlight.title }}</h2>
+                                    <p class="featured-desc">{{ spotlight.description ? spotlight.description|slice(0, 180) ~ (spotlight.description|length > 180 ? '...' : '') : 'No description provided yet.' }}</p>
+                                </div>
+                                <div class="vote-row">
+                                    <form method="post" action="{{ path('front_content_upvote', {'id': spotlight.id}) }}" class="vote-form" data-async-vote>
+                                        <input type="hidden" name="_token" value="{{ csrf_token('vote_content_up_' ~ spotlight.id) }}">
+                                        <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                                        <button class="vote-button is-up" type="submit" aria-label="Upvote {{ spotlight.title }}">
+                                            <span class="vote-arrow" aria-hidden="true">&#9650;</span>
+                                            <span class="vote-count" data-vote-content="{{ spotlight.id }}" data-vote-type="up">{{ spotlight.upvotes }}</span>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ path('front_content_downvote', {'id': spotlight.id}) }}" class="vote-form" data-async-vote>
+                                        <input type="hidden" name="_token" value="{{ csrf_token('vote_content_down_' ~ spotlight.id) }}">
+                                        <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                                        <button class="vote-button is-down" type="submit" aria-label="Downvote {{ spotlight.title }}">
+                                            <span class="vote-arrow" aria-hidden="true">&#9660;</span>
+                                            <span class="vote-count" data-vote-content="{{ spotlight.id }}" data-vote-type="down">{{ spotlight.downvotes }}</span>
+                                        </button>
+                                    </form>
+                                </div>
+                                <a class="featured-link" href="{{ path('front_content_show', {'id': spotlight.id}) }}">Open spotlight</a>
+                            </article>
+                        {% endfor %}
+                    </div>
+
+                    <button class="spotlight-arrow is-right" type="button" aria-label="Show next spotlight post" data-spotlight-next {{ spotlightDisabled ? 'disabled' : '' }}>
+                        &#8250;
+                    </button>
+
+                    <div class="spotlight-footer">
+                        <div class="spotlight-status">
+                            <span class="spotlight-label">Spotlight picks</span>
+                            <span class="spotlight-counter"><span data-spotlight-current>1</span> / {{ featuredContents|length }}</span>
+                        </div>
+
+                        <div class="spotlight-dots">
+                            {% for spotlight in featuredContents %}
+                                <button
+                                    class="spotlight-dot {{ loop.first ? 'is-active' : '' }}"
+                                    type="button"
+                                    aria-label="Show spotlight post {{ loop.index }}"
+                                    data-spotlight-goto="{{ loop.index0 }}"
+                                ></button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state">No spotlight content yet.</div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="featured-section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Recommended For You</h2>
+                <p class="section-subtitle">These posts are ranked from the categories, formats, comments, and votes you have interacted with most.</p>
+            </div>
+        </div>
+
+        <div class="featured-carousel-shell">
+            <div class="featured-grid recommended-grid">
+                {% for content in recommendedContents %}
+                    <article class="featured-card recommended-card">
+                        <div class="featured-visual">
+                            <div class="featured-badge-row">
+                                <span class="featured-type">{{ content.type }}</span>
+                                <span class="featured-category">{{ content.category ?: 'General' }}</span>
+                            </div>
+                            {% if content.imageUrl %}
+                                <img src="{{ content.imageUrl }}" alt="{{ content.title }}">
+                            {% else %}
+                                <div class="featured-placeholder">{{ content.type|slice(0, 1)|upper }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="featured-content">
+                            <div class="featured-meta">
+                                <span>{{ content.createdAt ? content.createdAt|date('d M Y') : 'Unknown date' }}</span>
+                                <span>Score <span data-score-content="{{ content.id }}">{{ content.score }}</span></span>
+                            </div>
+                            <h3 class="featured-title">{{ content.title }}</h3>
+                            <p class="featured-desc">{{ content.description ? content.description|slice(0, 140) ~ (content.description|length > 140 ? '...' : '') : 'No description provided yet.' }}</p>
+                            <div class="recommended-actions">
+                                {% if content.sourceUrl %}
+                                    <a class="btn-soft" href="{{ content.sourceUrl }}" target="_blank" rel="noopener">Open source</a>
+                                {% endif %}
+                                <a class="featured-link" href="{{ path('front_content_show', {'id': content.id}) }}">View recommendation</a>
+                            </div>
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="empty-state">Keep exploring, voting, or commenting to unlock personalized recommendations here.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="featured-section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Featured Resources</h2>
+                <p class="section-subtitle">Hand-picked content worth starting with, from practical exercises to longer-form expert guidance.</p>
+            </div>
+
+            {% if featuredContents|length > 1 %}
+                <div class="carousel-controls">
+                    <button class="carousel-arrow" type="button" aria-label="Scroll featured resources left" data-featured-prev>
+                        &#8249;
+                    </button>
+                    <button class="carousel-arrow" type="button" aria-label="Scroll featured resources right" data-featured-next>
+                        &#8250;
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="featured-carousel-shell">
+            <div class="featured-grid" data-featured-track>
+                {% for content in featuredContents %}
+                    <article class="featured-card">
+                        <div class="featured-visual">
+                            <div class="featured-badge-row">
+                                <span class="featured-type">{{ content.type }}</span>
+                                <span class="featured-category">{{ content.category ?: 'General' }}</span>
+                            </div>
+                            {% if content.imageUrl %}
+                                <img src="{{ content.imageUrl }}" alt="{{ content.title }}">
+                            {% else %}
+                                <div class="featured-placeholder">{{ content.type|slice(0, 1)|upper }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="featured-content">
+                            <div class="featured-meta">
+                                <span>{{ content.createdAt ? content.createdAt|date('d M Y') : 'Unknown date' }}</span>
+                                <span>Score <span data-score-content="{{ content.id }}">{{ content.score }}</span></span>
+                            </div>
+                            <h3 class="featured-title">{{ content.title }}</h3>
+                            <p class="featured-desc">{{ content.description ? content.description|slice(0, 130) ~ (content.description|length > 130 ? '...' : '') : 'No description provided yet.' }}</p>
+                            <div class="vote-row">
+                                <form method="post" action="{{ path('front_content_upvote', {'id': content.id}) }}" class="vote-form" data-async-vote>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('vote_content_up_' ~ content.id) }}">
+                                    <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                                    <button class="vote-button is-up" type="submit" aria-label="Upvote {{ content.title }}">
+                                        <span class="vote-arrow" aria-hidden="true">&#9650;</span>
+                                        <span class="vote-count" data-vote-content="{{ content.id }}" data-vote-type="up">{{ content.upvotes }}</span>
+                                    </button>
+                                </form>
+                                <form method="post" action="{{ path('front_content_downvote', {'id': content.id}) }}" class="vote-form" data-async-vote>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('vote_content_down_' ~ content.id) }}">
+                                    <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                                    <button class="vote-button is-down" type="submit" aria-label="Downvote {{ content.title }}">
+                                        <span class="vote-arrow" aria-hidden="true">&#9660;</span>
+                                        <span class="vote-count" data-vote-content="{{ content.id }}" data-vote-type="down">{{ content.downvotes }}</span>
+                                    </button>
+                                </form>
+                            </div>
+                            <a class="featured-link" href="{{ path('front_content_show', {'id': content.id}) }}">Read more</a>
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="empty-state">No featured resources are available right now.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="feed-section">
+        <div class="section-header section-header-with-meta">
+            <div>
+                <h2 class="section-title">Latest Feed</h2>
+                <p class="section-subtitle">Fresh additions from across the platform, with quick access to ratings, categories, and full details.</p>
+            </div>
+            <span class="meta-pill" data-live-feed-count>Showing {{ feedMeta.shownCount }} of {{ feedMeta.totalCount }}</span>
+        </div>
+
+        <section class="filters-panel feed-filters-panel">
+            <div class="section-header">
+                <div>
+                    <h3 class="section-title">Filter the latest posts</h3>
+                    <p class="section-subtitle">Search and refine the live feed by keyword, format, category, and sort order without reloading the page.</p>
+                </div>
+            </div>
+
+            <form class="filter-toolbar" method="get" action="{{ path('front_content_index') }}" data-live-filter-form>
+                <div class="field-group">
+                    <label for="front-q">Keyword</label>
+                    <input id="front-q" type="text" name="q" value="{{ filters.q }}" placeholder="Try mindfulness, sleep, anxiety...">
+                </div>
+
+                <div class="field-group">
+                    <label for="front-type">Type</label>
+                    <select id="front-type" name="type">
+                        <option value="All" {{ filters.type == 'All' ? 'selected' : '' }}>All</option>
+                        <option value="Article" {{ filters.type == 'Article' ? 'selected' : '' }}>Article</option>
+                        <option value="Video" {{ filters.type == 'Video' ? 'selected' : '' }}>Video</option>
+                        <option value="Podcast" {{ filters.type == 'Podcast' ? 'selected' : '' }}>Podcast</option>
+                    </select>
+                </div>
+
+                <div class="field-group">
+                    <label for="front-category">Category</label>
+                    <select id="front-category" name="category">
+                        <option value="All" {{ filters.category == 'All' ? 'selected' : '' }}>All categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}" {{ filters.category == category ? 'selected' : '' }}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field-group">
+                    <label for="front-sort">Sort</label>
+                    <select id="front-sort" name="sort">
+                        <option value="relevance" {{ filters.sort == 'relevance' ? 'selected' : '' }}>Best match</option>
+                        <option value="latest" {{ filters.sort == 'latest' ? 'selected' : '' }}>Latest</option>
+                        <option value="score" {{ filters.sort == 'score' ? 'selected' : '' }}>Top score</option>
+                        <option value="upvotes" {{ filters.sort == 'upvotes' ? 'selected' : '' }}>Most upvoted</option>
+                    </select>
+                </div>
+
+                <button class="btn-primary" type="submit">Apply</button>
+                <button class="btn-secondary" type="button" data-live-filter-reset>Reset</button>
+            </form>
+        </section>
+
+        <div class="feed-live-results" data-live-feed-results data-next-page="{{ feedMeta.nextPage ?? '' }}" data-has-next-page="{{ feedMeta.hasNextPage ? '1' : '0' }}">
+            {% include 'front_office/content/_feed_list.html.twig' with { contents: contents } only %}
+        </div>
+
+        <div class="feed-load-more">
+            <button class="btn-secondary" type="button" data-live-feed-more {{ feedMeta.hasNextPage ? '' : 'hidden' }}>
+                Show next 10
+            </button>
+        </div>
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const carousel = document.querySelector('.spotlight-card');
+            if (carousel) {
+                const slides = Array.from(carousel.querySelectorAll('[data-spotlight-slide]'));
+                const dots = Array.from(carousel.querySelectorAll('[data-spotlight-goto]'));
+                const current = carousel.querySelector('[data-spotlight-current]');
+                const previous = carousel.querySelector('[data-spotlight-prev]');
+                const next = carousel.querySelector('[data-spotlight-next]');
+                let activeIndex = slides.findIndex((slide) => slide.classList.contains('is-active'));
+
+                if (activeIndex < 0) {
+                    activeIndex = 0;
+                }
+
+                const render = function (index) {
+                    activeIndex = (index + slides.length) % slides.length;
+
+                    slides.forEach(function (slide, slideIndex) {
+                        slide.classList.toggle('is-active', slideIndex === activeIndex);
+                    });
+
+                    dots.forEach(function (dot, dotIndex) {
+                        dot.classList.toggle('is-active', dotIndex === activeIndex);
+                    });
+
+                    if (current) {
+                        current.textContent = String(activeIndex + 1);
+                    }
+                };
+
+                if (previous) {
+                    previous.addEventListener('click', function () {
+                        render(activeIndex - 1);
+                    });
+                }
+
+                if (next) {
+                    next.addEventListener('click', function () {
+                        render(activeIndex + 1);
+                    });
+                }
+
+                dots.forEach(function (dot) {
+                    dot.addEventListener('click', function () {
+                        render(Number(this.dataset.spotlightGoto));
+                    });
+                });
+
+                render(activeIndex);
+            }
+
+            const featuredTrack = document.querySelector('[data-featured-track]');
+            const featuredPrevious = document.querySelector('[data-featured-prev]');
+            const featuredNext = document.querySelector('[data-featured-next]');
+
+            if (featuredTrack && featuredPrevious && featuredNext) {
+                const getScrollAmount = function () {
+                    const firstCard = featuredTrack.querySelector('.featured-card');
+                    if (!firstCard) {
+                        return 320;
+                    }
+
+                    const styles = window.getComputedStyle(featuredTrack);
+                    const gap = parseFloat(styles.columnGap || styles.gap || '18');
+                    return firstCard.getBoundingClientRect().width + gap;
+                };
+
+                featuredPrevious.addEventListener('click', function () {
+                    featuredTrack.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
+                });
+
+                featuredNext.addEventListener('click', function () {
+                    featuredTrack.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
+                });
+            }
+
+            const searchInput = document.getElementById('hero-search-input');
+            const suggestionPanel = document.getElementById('search-suggestion-panel');
+            const suggestionList = document.getElementById('search-suggestion-list');
+            const suggestionsUrl = suggestionPanel ? suggestionPanel.dataset.searchSuggestionsUrl : '';
+
+            if (searchInput && suggestionPanel && suggestionList && suggestionsUrl) {
+                let suggestionTimer = null;
+                let suggestionRequest = null;
+
+                const hideSuggestions = function () {
+                    suggestionPanel.hidden = true;
+                    suggestionList.innerHTML = '';
+                };
+
+                const renderSuggestions = function (matches) {
+                    if (!Array.isArray(matches) || matches.length === 0) {
+                        suggestionList.innerHTML = '<div class="search-suggestion-empty">No direct post matches yet.</div>';
+                        suggestionPanel.hidden = false;
+                        return;
+                    }
+
+                    suggestionList.innerHTML = matches.map(function (item) {
+                        return `
+                            <a class="search-suggestion-link" href="${item.url}">
+                                <span class="search-suggestion-meta">${item.type} | ${item.category}</span>
+                                <strong class="search-suggestion-title">${item.title}</strong>
+                                <span class="search-suggestion-summary">${item.summary}</span>
+                            </a>
+                        `;
+                    }).join('');
+
+                    suggestionPanel.hidden = false;
+                };
+
+                const fetchSuggestions = async function (term) {
+                    const needle = term.trim();
+                    if (needle.length === 0) {
+                        hideSuggestions();
+                        return;
+                    }
+
+                    if (suggestionRequest) {
+                        suggestionRequest.abort();
+                    }
+
+                    suggestionRequest = new AbortController();
+
+                    try {
+                        const response = await fetch(`${suggestionsUrl}?q=${encodeURIComponent(needle)}`, {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json'
+                            },
+                            signal: suggestionRequest.signal
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Could not load suggestions.');
+                        }
+
+                        const payload = await response.json();
+                        renderSuggestions(payload.results || []);
+                    } catch (error) {
+                        if (error.name !== 'AbortError') {
+                            hideSuggestions();
+                        }
+                    }
+                };
+
+                const queueSuggestions = function (term) {
+                    window.clearTimeout(suggestionTimer);
+                    suggestionTimer = window.setTimeout(function () {
+                        fetchSuggestions(term);
+                    }, 140);
+                };
+
+                searchInput.addEventListener('input', function () {
+                    queueSuggestions(this.value);
+                });
+
+                searchInput.addEventListener('focus', function () {
+                    queueSuggestions(this.value);
+                });
+
+                document.addEventListener('click', function (event) {
+                    if (!suggestionPanel.contains(event.target) && event.target !== searchInput) {
+                        hideSuggestions();
+                    }
+                });
+            }
+
+            const liveFilterForm = document.querySelector('[data-live-filter-form]');
+            const liveFeedResults = document.querySelector('[data-live-feed-results]');
+            const liveFeedCount = document.querySelector('[data-live-feed-count]');
+            const liveVisibleLabel = document.querySelector('[data-live-visible-results-label]');
+            const loadMoreTrigger = document.querySelector('[data-live-feed-more]');
+
+            if (liveFilterForm && liveFeedResults) {
+                const defaultValues = {
+                    q: '',
+                    type: 'All',
+                    category: 'All',
+                    sort: 'latest'
+                };
+                const resetTrigger = liveFilterForm.querySelector('[data-live-filter-reset]');
+                const keywordField = liveFilterForm.querySelector('[name="q"]');
+                const sortField = liveFilterForm.querySelector('[name="sort"]');
+                let activeRequest = null;
+                let debounceTimer = null;
+                let sortTouched = false;
+
+                const buildSearchParams = function (page) {
+                    const formData = new FormData(liveFilterForm);
+                    const params = new URLSearchParams();
+
+                    Object.entries(defaultValues).forEach(function ([name, defaultValue]) {
+                        const value = String(formData.get(name) || '').trim();
+                        if (value !== '' && value !== defaultValue) {
+                            params.set(name, value);
+                        }
+                    });
+
+                    if (page > 1) {
+                        params.set('page', String(page));
+                    }
+
+                    return params;
+                };
+
+                const updateFeedMeta = function (payload) {
+                    const totalCount = Number(payload.visibleCount || 0);
+                    const shownCount = Number(payload.shownCount || 0);
+
+                    liveFeedResults.dataset.nextPage = payload.nextPage ? String(payload.nextPage) : '';
+                    liveFeedResults.dataset.hasNextPage = payload.hasNextPage ? '1' : '0';
+
+                    if (liveFeedCount) {
+                        liveFeedCount.textContent = `Showing ${shownCount} of ${totalCount}`;
+                    }
+                    if (liveVisibleLabel) {
+                        liveVisibleLabel.textContent = `${totalCount} matching results`;
+                    }
+                    if (loadMoreTrigger) {
+                        loadMoreTrigger.hidden = !payload.hasNextPage;
+                        loadMoreTrigger.disabled = false;
+                    }
+                };
+
+                const requestFeed = async function (page, appendResults) {
+                    const params = buildSearchParams(page);
+                    const requestUrl = liveFilterForm.action + (params.toString() ? '?' + params.toString() : '');
+
+                    if (activeRequest) {
+                        activeRequest.abort();
+                    }
+
+                    activeRequest = new AbortController();
+                    liveFeedResults.classList.add('is-loading');
+
+                    try {
+                        const response = await fetch(requestUrl, {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json'
+                            },
+                            signal: activeRequest.signal
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Could not refresh the feed.');
+                        }
+
+                        const payload = await response.json();
+
+                        if (appendResults) {
+                            const list = liveFeedResults.querySelector('.feed-list');
+                            if (list) {
+                                list.insertAdjacentHTML('beforeend', payload.itemsHtml || '');
+                            } else {
+                                liveFeedResults.innerHTML = payload.feedHtml || '';
+                            }
+                        } else {
+                            liveFeedResults.innerHTML = payload.feedHtml || '';
+                        }
+
+                        updateFeedMeta(payload);
+
+                        if (!appendResults) {
+                            const historyParams = buildSearchParams(1);
+                            const historyUrl = liveFilterForm.action + (historyParams.toString() ? '?' + historyParams.toString() : '');
+                            window.history.replaceState({}, '', historyUrl);
+                        }
+                    } catch (error) {
+                        if (error.name !== 'AbortError') {
+                            window.location.href = requestUrl;
+                        }
+                    } finally {
+                        if (activeRequest && !activeRequest.signal.aborted) {
+                            liveFeedResults.classList.remove('is-loading');
+                        }
+                    }
+                };
+
+                const queueLiveFilters = function (delay) {
+                    window.clearTimeout(debounceTimer);
+                    debounceTimer = window.setTimeout(function () {
+                        requestFeed(1, false);
+                    }, delay);
+                };
+
+                const setControlValue = function (field, value) {
+                    if (!field) {
+                        return;
+                    }
+
+                    if (field.tomselect) {
+                        field.tomselect.setValue(value, true);
+                        return;
+                    }
+
+                    field.value = value;
+                };
+
+                liveFilterForm.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    queueLiveFilters(0);
+                });
+
+                liveFilterForm.querySelectorAll('input, select').forEach(function (field) {
+                    const delay = field.tagName === 'SELECT' ? 0 : 220;
+                    const eventName = field.tagName === 'SELECT' ? 'change' : 'input';
+                    field.addEventListener(eventName, function () {
+                        if (field === sortField) {
+                            sortTouched = true;
+                        }
+
+                        if (field === keywordField && sortField && !sortTouched) {
+                            const hasQuery = field.value.trim() !== '';
+                            const nextSort = hasQuery ? 'relevance' : defaultValues.sort;
+                            if (sortField.value !== nextSort) {
+                                setControlValue(sortField, nextSort);
+                            }
+                        }
+
+                        queueLiveFilters(delay);
+                    });
+                });
+
+                if (resetTrigger) {
+                    resetTrigger.addEventListener('click', function () {
+                        sortTouched = false;
+                        setControlValue(liveFilterForm.querySelector('[name="q"]'), defaultValues.q);
+                        setControlValue(liveFilterForm.querySelector('[name="type"]'), defaultValues.type);
+                        setControlValue(liveFilterForm.querySelector('[name="category"]'), defaultValues.category);
+                        setControlValue(liveFilterForm.querySelector('[name="sort"]'), defaultValues.sort);
+                        queueLiveFilters(0);
+                    });
+                }
+
+                if (loadMoreTrigger) {
+                    loadMoreTrigger.addEventListener('click', function () {
+                        const nextPage = Number(liveFeedResults.dataset.nextPage || 0);
+                        if (nextPage < 2) {
+                            return;
+                        }
+
+                        loadMoreTrigger.disabled = true;
+                        requestFeed(nextPage, true);
+                    });
+                }
+            }
+        });
+    </script>
+{% endblock %}

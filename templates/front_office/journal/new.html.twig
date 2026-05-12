@@ -1,0 +1,19 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}New Journal Entry | MindNest{% endblock %}
+
+{% block body %}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">New journal entry</h1>
+            <p class="section-subtitle">Write first, then jump into the community chat if you want to keep talking.</p>
+        </div>
+        <div style="margin-top: 14px;">
+            <a class="btn-secondary" href="{{ path('front_journal_community') }}">Open community chat</a>
+        </div>
+    </section>
+
+    <section class="surface-card module-card-stack">
+        {% include 'front_office/journal/_form.html.twig' with {form: form, submit_label: 'Create entry'} %}
+    </section>
+{% endblock %}

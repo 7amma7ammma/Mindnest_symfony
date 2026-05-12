@@ -1,0 +1,39 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Create Coaching Plan | MindNest{% endblock %}
+{% block back_title %}Create a coaching plan{% endblock %}
+{% block back_subtitle %}Use this editor to add a new plan before attaching exercises to it.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Coaching plan editor</h2>
+                    <p class="panel-subtitle">Create a plan with goals, description, and an optional image.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/coaching_plan/_form.html.twig' with {form: form, button_label: 'Create plan'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Plan tips</h2>
+                    <p class="panel-subtitle">Keep the plan easy to scan before exercises are attached.</p>
+                </div>
+            </div>
+
+            <div class="action-cluster" style="margin-bottom: 18px;">
+                <a class="btn-soft" href="{{ path('back_coaching_plan_generate_ai') }}">Generate with AI</a>
+            </div>
+
+            <ul class="tips-list">
+                <li>Use a short title that names the wellness goal.</li>
+                <li>Write goals that explain what progress should feel like.</li>
+                <li>Add an image when the plan needs to stand out in FrontOffice.</li>
+            </ul>
+        </aside>
+    </section>
+{% endblock %}

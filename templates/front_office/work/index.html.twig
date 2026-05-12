@@ -1,0 +1,119 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Journal & Quiz | MindNest{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <h1 class="hero-title">Journal reflections and wellness quizzes in one place.</h1>
+
+            <div class="hero-actions">
+                <a class="btn-primary" href="{{ path('front_journal_new') }}">New journal entry</a>
+                <a class="btn-soft" href="{{ path('front_quiz_new') }}">Create quiz</a>
+            </div>
+        </div>
+
+        <div class="hero-side">
+            <div class="hero-feature-card module-cta-panel">
+                <h2 class="section-title">Quick links</h2>
+                <p class="side-text">Move straight into the area you want without leaving the front office.</p>
+                <div class="action-cluster">
+                    <a class="btn-secondary" href="{{ path('front_journal_index') }}">Open journals</a>
+                    <a class="btn-secondary" href="{{ path('front_quiz_index') }}">Open quizzes</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="feature-grid">
+        <article class="feature-card">
+            <h2 class="section-title">Journal</h2>
+            <p class="section-subtitle">Capture daily thoughts, moods, and progress markers.</p>
+            <div class="mini-stats-row">
+                {% if moodBreakdown is not empty %}
+                    {% for item in moodBreakdown %}
+                        <span class="stat-chip">{{ item.mood }}: {{ item.total }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="stat-chip">No mood data yet</span>
+                {% endif %}
+            </div>
+            <a class="featured-link" href="{{ path('front_journal_index') }}">View journal library</a>
+        </article>
+
+        <article class="feature-card">
+            <h2 class="section-title">Quiz</h2>
+            <p class="section-subtitle">Build short wellness quizzes and replay them from one list.</p>
+            <div class="mini-stats-row">
+                <span class="stat-chip">{{ quizCount }} quiz{{ quizCount != 1 ? 'zes' : '' }}</span>
+                <span class="stat-chip">{{ questionCount }} question{{ questionCount != 1 ? 's' : '' }}</span>
+            </div>
+            <a class="featured-link" href="{{ path('front_quiz_index') }}">View quiz library</a>
+        </article>
+
+        <article class="feature-card">
+            <h2 class="section-title">Profile flow</h2>
+            <p class="section-subtitle">The new navigation keeps this workspace beside Content and Profile for faster switching.</p>
+            <a class="featured-link" href="{{ path('front_profile_show') }}">Back to profile</a>
+        </article>
+    </section>
+
+    <section class="feed-section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Latest journal entries</h2>
+                <p class="section-subtitle">Your newest reflections, ready to revise or continue.</p>
+            </div>
+        </div>
+
+        <div class="feed-list">
+            {% for journal in latestJournals %}
+                <article class="feed-card">
+                    <div class="feed-body">
+                        <div class="feed-meta">
+                            <span>{{ journal.date ? journal.date|date('d M Y H:i') : 'Unknown date' }}</span>
+                            <span>{{ journal.mood ?: 'No mood set' }}</span>
+                        </div>
+                        <h3 class="feed-title">{{ journal.title }}</h3>
+                        <p class="feed-desc">{{ journal.content|slice(0, 220) ~ (journal.content|length > 220 ? '...' : '') }}</p>
+                    </div>
+                    <div class="feed-side">
+                        <a class="btn-primary" href="{{ path('front_journal_edit', {'id': journal.id}) }}">Edit</a>
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state">No journal entries yet. Start with your first reflection.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="feed-section">
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Latest quizzes</h2>
+                <p class="section-subtitle">Recently created quizzes available to update or play.</p>
+            </div>
+        </div>
+
+        <div class="feed-list">
+            {% for quiz in latestQuizzes %}
+                <article class="feed-card">
+                    <div class="feed-body">
+                        <div class="feed-meta">
+                            <span>{{ quiz.category ?: 'General' }}</span>
+                            <span>{{ quiz.getQuestionCount() }} questions</span>
+                        </div>
+                        <h3 class="feed-title">{{ quiz.title }}</h3>
+                        <p class="feed-desc">Best score: {{ quiz.getBestScore() is not null ? quiz.getBestScore() ~ '/' ~ quiz.getQuestionCount() : 'No attempts yet' }}</p>
+                    </div>
+                    <div class="feed-side">
+                        <a class="btn-soft" href="{{ path('front_quiz_play', {'id': quiz.id}) }}">Play</a>
+                        <a class="btn-primary" href="{{ path('front_quiz_edit', {'id': quiz.id}) }}">Edit</a>
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state">No quizzes yet. Create one to get started.</div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

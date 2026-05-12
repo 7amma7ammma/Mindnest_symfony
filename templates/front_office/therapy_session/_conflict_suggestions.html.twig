@@ -1,0 +1,121 @@
+{% if conflict_suggestions|default([])|length > 0 %}
+<div class="conflict-suggestions" id="conflict-suggestions">
+    <div class="conflict-suggestions__header">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <strong>Time slot taken.</strong> Click a suggested slot to use it instead:
+    </div>
+
+    <ul class="conflict-suggestions__list" role="list">
+        {% for slot in conflict_suggestions %}
+            <li>
+                <button
+                    type="submit"
+                    name="use_suggested_at"
+                    value="{{ slot|date('Y-m-d\\TH:i') }}"
+                    class="conflict-suggestions__slot"
+                    formnovalidate
+                    aria-label="Use slot {{ slot|date('D d M Y at H:i') }}"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                         stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    {{ slot|date('D d M Y') }}
+                    <span class="conflict-suggestions__time">{{ slot|date('H:i') }}</span>
+                </button>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+
+<style>
+.conflict-suggestions {
+    margin: 1rem 0;
+    padding: 1rem 1.25rem;
+    background: #fff8f0;
+    border: 1px solid #f59e0b;
+    border-left: 4px solid #f59e0b;
+    border-radius: 8px;
+}
+
+.conflict-suggestions__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #92400e;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.conflict-suggestions__header svg {
+    flex-shrink: 0;
+    color: #f59e0b;
+}
+
+.conflict-suggestions__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.conflict-suggestions__slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    background: #ffffff;
+    border: 1.5px solid #f59e0b;
+    border-radius: 6px;
+    color: #92400e;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+    white-space: nowrap;
+}
+
+.conflict-suggestions__slot:hover {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
+}
+
+.conflict-suggestions__slot:active {
+    transform: scale(0.97);
+}
+
+.conflict-suggestions__slot.is-selected {
+    background: #10b981;
+    border-color: #059669;
+    color: #ffffff;
+}
+
+.conflict-suggestions__slot.is-selected svg {
+    stroke: #ffffff;
+}
+
+.conflict-suggestions__time {
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.conflict-suggestions__selected {
+    margin-top: 0.75rem;
+    color: #047857;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+</style>
+
+{% endif %}

@@ -1,0 +1,543 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Content{% endblock %}
+{% block back_title %}Content Control Center{% endblock %}
+{% block back_subtitle %}A web remake of the original Java admin dashboard: search, filter, preview, and act from one workspace.{% endblock %}
+
+{% block body %}
+    <section class="metric-grid">
+        <article class="metric-card">
+            <div class="metric-label">Total entries</div>
+            <div class="metric-value">{{ stats.total }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Visible now</div>
+            <div class="metric-value" data-admin-visible-count>{{ stats.visible }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Articles</div>
+            <div class="metric-value">{{ stats.articles }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Videos</div>
+            <div class="metric-value">{{ stats.videos }}</div>
+        </article>
+    </section>
+
+    <section class="workspace-grid">
+        <div class="back-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Catalog management</h2>
+                </div>
+            </div>
+
+            <form class="toolbar-form" method="get" action="{{ path('back_content_index') }}" data-live-content-form>
+                <div class="field field-search">
+                    <label for="back-q">Search</label>
+                    <input id="back-q" type="text" name="q" value="{{ filters.q }}" placeholder="Search title, description, category...">
+                </div>
+                <div class="field field-compact">
+                    <label for="back-type">Type</label>
+                    <select id="back-type" name="type">
+                        <option value="All" {{ filters.type == 'All' ? 'selected' : '' }}>All</option>
+                        <option value="Article" {{ filters.type == 'Article' ? 'selected' : '' }}>Article</option>
+                        <option value="Video" {{ filters.type == 'Video' ? 'selected' : '' }}>Video</option>
+                        <option value="Podcast" {{ filters.type == 'Podcast' ? 'selected' : '' }}>Podcast</option>
+                    </select>
+                </div>
+
+                <div class="field field-compact">
+                    <label for="back-category">Category</label>
+                    <select id="back-category" name="category">
+                        <option value="All" {{ filters.category == 'All' ? 'selected' : '' }}>All categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}" {{ filters.category == category ? 'selected' : '' }}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field field-compact">
+                    <label for="back-sort">Sort</label>
+                    <select id="back-sort" name="sort">
+                        <option value="relevance" {{ filters.sort|default('latest') == 'relevance' ? 'selected' : '' }}>Best match</option>
+                        <option value="latest" {{ filters.sort|default('latest') == 'latest' ? 'selected' : '' }}>Latest</option>
+                        <option value="oldest" {{ filters.sort|default('latest') == 'oldest' ? 'selected' : '' }}>Oldest</option>
+                        <option value="score" {{ filters.sort|default('latest') == 'score' ? 'selected' : '' }}>Top score</option>
+                        <option value="upvotes" {{ filters.sort|default('latest') == 'upvotes' ? 'selected' : '' }}>Most upvoted</option>
+                        <option value="title_asc" {{ filters.sort|default('latest') == 'title_asc' ? 'selected' : '' }}>Title A-Z</option>
+                        <option value="title_desc" {{ filters.sort|default('latest') == 'title_desc' ? 'selected' : '' }}>Title Z-A</option>
+                    </select>
+                </div>
+
+                <div class="toolbar-actions">
+                    <button class="btn-secondary" type="button" data-live-content-reset>Reset</button>
+                    <a class="btn-primary btn-icon" href="{{ path('back_content_new') }}" title="Create content" aria-label="Create content">+</a>
+                </div>
+            </form>
+
+            <div data-content-table>
+                {% include 'back_office/content/_table.html.twig' with { contents: contents } only %}
+            </div>
+        </div>
+
+        <div data-content-preview>
+            {% include 'back_office/content/_preview.html.twig' with { selectedContent: selectedContent } only %}
+        </div>
+    </section>
+
+    <script type="application/json" id="preview-content-payloads">{{ previewPayloads|json_encode|raw }}</script>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tableZone = document.querySelector('[data-content-table]');
+            const previewZone = document.querySelector('[data-content-preview]');
+            const liveForm = document.querySelector('[data-live-content-form]');
+            const visibleCount = document.querySelector('[data-admin-visible-count]');
+            const payloadNode = document.getElementById('preview-content-payloads');
+            if (!tableZone || !previewZone || !liveForm || !payloadNode) {
+                return;
+            }
+
+            let previewPayloads = {};
+            let previewCard = null;
+            let image = null;
+            let placeholder = null;
+            let title = null;
+            let meta = null;
+            let score = null;
+            let comments = null;
+            let description = null;
+            let edit = null;
+            let source = null;
+            let commentsList = null;
+            let commentSort = null;
+            let commentSearch = null;
+            let commentStatus = null;
+            let commentSentiment = null;
+
+            try {
+                previewPayloads = JSON.parse(payloadNode.textContent || '{}');
+            } catch (error) {
+                previewPayloads = {};
+            }
+
+            const escapeHtml = function (value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            };
+
+            const sortComments = function (items, mode) {
+                const commentsCopy = items.slice();
+
+                commentsCopy.sort(function (left, right) {
+                    if (mode === 'oldest') {
+                        return (left.createdAt || 0) - (right.createdAt || 0);
+                    }
+
+                    if (mode === 'top') {
+                        return (right.score || 0) - (left.score || 0);
+                    }
+
+                    return (right.createdAt || 0) - (left.createdAt || 0);
+                });
+
+                return commentsCopy;
+            };
+
+            const normalizeCommentStatus = function (value) {
+                return String(value || '').toLowerCase() === 'flagged' ? 'flagged' : 'approved';
+            };
+
+            const normalizeSentimentLabel = function (value) {
+                const normalized = String(value || '').toLowerCase();
+                if (normalized === 'positive' || normalized === 'negative') {
+                    return normalized;
+                }
+
+                return 'neutral';
+            };
+
+            const formatCommentLabel = function (value) {
+                if (value === 'flagged') {
+                    return 'Needs approval';
+                }
+
+                return value.charAt(0).toUpperCase() + value.slice(1);
+            };
+
+            const currentRedirectUrl = function () {
+                return window.location.pathname + window.location.search;
+            };
+
+            const getCommentFilterState = function () {
+                return {
+                    query: (commentSearch ? commentSearch.value : '').trim().toLowerCase(),
+                    status: commentStatus ? commentStatus.value : 'all',
+                    sentiment: commentSentiment ? commentSentiment.value : 'all',
+                    sort: commentSort ? commentSort.value : 'newest',
+                };
+            };
+
+            const filterComments = function (items) {
+                const state = getCommentFilterState();
+                const filtered = items.filter(function (item) {
+                    const status = normalizeCommentStatus(item.moderationStatus);
+                    const sentiment = normalizeSentimentLabel(item.sentimentLabel);
+                    const haystack = [
+                        item.text || '',
+                        item.moderationReason || '',
+                        'user #' + (item.userId ?? 'unknown')
+                    ].join(' ').toLowerCase();
+
+                    if (state.query && !haystack.includes(state.query)) {
+                        return false;
+                    }
+
+                    if (state.status !== 'all' && status !== state.status) {
+                        return false;
+                    }
+
+                    if (state.sentiment !== 'all' && sentiment !== state.sentiment) {
+                        return false;
+                    }
+
+                    return true;
+                });
+
+                return sortComments(filtered, state.sort);
+            };
+
+            const syncPreviewElements = function () {
+                previewCard = previewZone.querySelector('#preview-card');
+                image = previewZone.querySelector('#preview-image');
+                placeholder = previewZone.querySelector('#preview-placeholder');
+                title = previewZone.querySelector('#preview-title');
+                meta = previewZone.querySelector('#preview-meta');
+                score = previewZone.querySelector('#preview-score');
+                comments = previewZone.querySelector('#preview-comments');
+                description = previewZone.querySelector('#preview-description');
+                edit = previewZone.querySelector('#preview-edit');
+                source = previewZone.querySelector('#preview-source');
+                commentsList = previewZone.querySelector('#preview-comments-list');
+                commentSort = previewZone.querySelector('#preview-comment-sort');
+                commentSearch = previewZone.querySelector('#preview-comment-search');
+                commentStatus = previewZone.querySelector('#preview-comment-status');
+                commentSentiment = previewZone.querySelector('#preview-comment-sentiment');
+
+                if (commentSort) {
+                    commentSort.onchange = function () {
+                        renderSelectedComments();
+                    };
+                }
+
+                if (commentSearch) {
+                    commentSearch.oninput = function () {
+                        renderSelectedComments();
+                    };
+                }
+
+                if (commentStatus) {
+                    commentStatus.onchange = function () {
+                        renderSelectedComments();
+                    };
+                }
+
+                if (commentSentiment) {
+                    commentSentiment.onchange = function () {
+                        renderSelectedComments();
+                    };
+                }
+            };
+
+            const renderComments = function (items) {
+                if (!commentsList) {
+                    return;
+                }
+
+                if (!items.length) {
+                    const state = getCommentFilterState();
+                    const hasFilters = state.query !== '' || state.status !== 'all' || state.sentiment !== 'all';
+                    commentsList.innerHTML = '<div class="preview-comment-empty">' + (hasFilters ? 'No comments match the current filters.' : 'No comments yet for this post.') + '</div>';
+                    return;
+                }
+
+                commentsList.innerHTML = items.map(function (item) {
+                    const moderationStatus = normalizeCommentStatus(item.moderationStatus);
+                    const sentimentLabel = normalizeSentimentLabel(item.sentimentLabel);
+                    const approveAction = moderationStatus !== 'approved'
+                        ? `
+                                <form method="post" action="${escapeHtml(item.approveUrl || '#')}">
+                                    <input type="hidden" name="_token" value="${escapeHtml(item.approveToken || '')}">
+                                    <input type="hidden" name="redirect" value="${escapeHtml(currentRedirectUrl())}">
+                                    <button class="btn-soft btn-inline" type="submit" title="Approve comment" aria-label="Approve comment">Approve</button>
+                                </form>
+                            `
+                        : '';
+                    const moderationReason = item.moderationReason
+                        ? `<div class="preview-comment-reason">Moderation note: ${escapeHtml(item.moderationReason)}</div>`
+                        : '';
+
+                    return `
+                        <article class="preview-comment-card">
+                            <div class="preview-comment-top">
+                                <div>
+                                    <div class="preview-comment-meta">
+                                        <span>User #${escapeHtml(item.userId ?? 'Unknown')}</span>
+                                        <span>${escapeHtml(item.createdLabel || 'Unknown date')}</span>
+                                        <span>Score ${escapeHtml(item.score ?? 0)}</span>
+                                        <span>Up ${escapeHtml(item.upvotes ?? 0)}</span>
+                                        <span>Down ${escapeHtml(item.downvotes ?? 0)}</span>
+                                    </div>
+                                    <div class="preview-comment-badges">
+                                        <span class="preview-comment-badge preview-comment-badge--${escapeHtml(moderationStatus)}">${escapeHtml(formatCommentLabel(moderationStatus))}</span>
+                                        <span class="preview-comment-badge preview-comment-badge--${escapeHtml(sentimentLabel)}">${escapeHtml(formatCommentLabel(sentimentLabel))}</span>
+                                    </div>
+                                </div>
+                                <div class="action-cluster preview-comment-action-cluster preview-comment-actions">
+                                    ${approveAction}
+                                    <form method="post" action="${escapeHtml(item.deleteUrl || '#')}" onsubmit="return confirm('Delete this comment?');">
+                                        <input type="hidden" name="_token" value="${escapeHtml(item.deleteToken || '')}">
+                                        <input type="hidden" name="redirect" value="${escapeHtml(currentRedirectUrl())}">
+                                        <button class="btn-danger btn-icon" type="submit" title="Delete comment" aria-label="Delete comment">&#128465;&#65039;</button>
+                                    </form>
+                                </div>
+                            </div>
+                            ${moderationReason}
+                            <div class="preview-comment-text">${escapeHtml(item.text || '')}</div>
+                        </article>
+                    `;
+                }).join('');
+            };
+
+            const renderSelectedComments = function () {
+                if (!previewCard) {
+                    return;
+                }
+
+                const selectedId = previewCard.dataset.selectedId;
+                if (!selectedId) {
+                    return;
+                }
+
+                const payload = previewPayloads[String(selectedId)];
+                if (!payload) {
+                    renderComments([]);
+                    return;
+                }
+
+                renderComments(filterComments(payload.comments || []));
+            };
+
+            const renderPreview = function (contentId) {
+                const payload = previewPayloads[String(contentId)];
+                if (!payload || !previewCard || !title || !meta || !score || !comments || !description || !edit || !source) {
+                    return;
+                }
+
+                previewCard.dataset.selectedId = String(payload.id);
+                title.textContent = payload.title;
+                meta.textContent = payload.type + ' | ' + payload.category + ' | ' + payload.createdLabel;
+                score.textContent = 'Score ' + payload.score;
+                comments.textContent = payload.commentsCount + ' comments';
+                description.textContent = payload.description;
+                edit.href = '{{ path('back_content_edit', {'id': 0}) }}'.replace('/0/edit', '/' + String(payload.id) + '/edit');
+
+                if (payload.sourceUrl) {
+                    source.href = payload.sourceUrl;
+                    source.textContent = 'Source link';
+                    source.style.pointerEvents = 'auto';
+                    source.style.opacity = '1';
+                    source.setAttribute('target', '_blank');
+                } else {
+                    source.removeAttribute('href');
+                    source.removeAttribute('target');
+                    source.textContent = 'No source link';
+                    source.style.pointerEvents = 'none';
+                    source.style.opacity = '.55';
+                }
+
+                if (payload.imageUrl && image && placeholder) {
+                    image.src = payload.imageUrl;
+                    image.alt = payload.title;
+                    image.style.display = 'block';
+                    placeholder.style.display = 'none';
+                } else if (image && placeholder) {
+                    image.removeAttribute('src');
+                    image.style.display = 'none';
+                    placeholder.style.display = 'grid';
+                    placeholder.textContent = 'Preview';
+                }
+
+                renderSelectedComments();
+            };
+
+            const buildParams = function () {
+                const params = new URLSearchParams(new FormData(liveForm));
+                const selectedId = previewCard?.dataset.selectedId || '';
+                if (selectedId) {
+                    params.set('preview', selectedId);
+                }
+
+                ['q', 'type', 'category', 'sort'].forEach(function (name) {
+                    const value = params.get(name);
+                    if (!value || value === 'All' || (name === 'sort' && value === 'latest')) {
+                        params.delete(name);
+                    }
+                });
+
+                return params;
+            };
+
+            const replaceUrl = function (params) {
+                const query = params.toString();
+                const target = liveForm.action + (query ? '?' + query : '');
+                window.history.replaceState({}, '', target);
+            };
+
+            const hydrateFromResponse = function (payload) {
+                tableZone.innerHTML = payload.tableHtml || '';
+                previewZone.innerHTML = payload.previewHtml || '';
+                previewPayloads = payload.previewPayloads || {};
+                payloadNode.textContent = JSON.stringify(previewPayloads);
+
+                if (visibleCount) {
+                    visibleCount.textContent = String(payload.visibleCount || 0);
+                }
+
+                syncPreviewElements();
+
+                if (payload.selectedId) {
+                    renderPreview(payload.selectedId);
+                }
+            };
+
+            let activeRequest = null;
+            let debounceTimer = null;
+            let sortTouched = false;
+            const applyLiveFilters = async function () {
+                const params = buildParams();
+                const requestUrl = liveForm.action + (params.toString() ? '?' + params.toString() : '');
+
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+
+                activeRequest = new AbortController();
+                tableZone.classList.add('is-loading');
+                previewZone.classList.add('is-loading');
+
+                try {
+                    const response = await fetch(requestUrl, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
+                        signal: activeRequest.signal
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Could not refresh content.');
+                    }
+
+                    const payload = await response.json();
+                    hydrateFromResponse(payload);
+                    if (payload.selectedId) {
+                        params.set('preview', String(payload.selectedId));
+                    } else {
+                        params.delete('preview');
+                    }
+                    replaceUrl(params);
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        window.location.href = requestUrl;
+                    }
+                } finally {
+                    if (activeRequest && !activeRequest.signal.aborted) {
+                        tableZone.classList.remove('is-loading');
+                        previewZone.classList.remove('is-loading');
+                    }
+                }
+            };
+
+            const queueFilters = function (delay) {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(applyLiveFilters, delay);
+            };
+
+            const setControlValue = function (field, value) {
+                if (!field) {
+                    return;
+                }
+
+                if (field.tomselect) {
+                    field.tomselect.setValue(value, true);
+                    return;
+                }
+
+                field.value = value;
+            };
+
+            const searchField = liveForm.querySelector('[name="q"]');
+            const sortField = liveForm.querySelector('[name="sort"]');
+
+            tableZone.addEventListener('click', function (event) {
+                const trigger = event.target.closest('.preview-trigger');
+                if (!trigger) {
+                    return;
+                }
+
+                renderPreview(trigger.dataset.previewId);
+                replaceUrl(buildParams());
+            });
+
+            liveForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                queueFilters(0);
+            });
+
+            liveForm.querySelectorAll('input, select').forEach(function (field) {
+                const eventName = field.tagName === 'SELECT' ? 'change' : 'input';
+                const delay = field.tagName === 'SELECT' ? 0 : 220;
+                field.addEventListener(eventName, function () {
+                    if (field === sortField) {
+                        sortTouched = true;
+                    }
+
+                    if (field === searchField && sortField && !sortTouched) {
+                        const hasQuery = field.value.trim() !== '';
+                        const nextSort = hasQuery ? 'relevance' : 'latest';
+                        if (sortField.value !== nextSort) {
+                            setControlValue(sortField, nextSort);
+                        }
+                    }
+
+                    queueFilters(delay);
+                });
+            });
+
+            const resetTrigger = liveForm.querySelector('[data-live-content-reset]');
+            if (resetTrigger) {
+                resetTrigger.addEventListener('click', function () {
+                    sortTouched = false;
+                    setControlValue(liveForm.querySelector('[name="q"]'), '');
+                    setControlValue(liveForm.querySelector('[name="type"]'), 'All');
+                    setControlValue(liveForm.querySelector('[name="category"]'), 'All');
+                    setControlValue(liveForm.querySelector('[name="sort"]'), 'latest');
+                    queueFilters(0);
+                });
+            }
+
+            syncPreviewElements();
+            if (previewCard && previewCard.dataset.selectedId) {
+                renderPreview(previewCard.dataset.selectedId);
+            }
+        });
+    </script>
+{% endblock %}

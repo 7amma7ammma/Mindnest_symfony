@@ -1,0 +1,261 @@
+{{ form_start(form, {'attr': {'class': 'content-form', 'novalidate': 'novalidate'}}) }}
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            {{ form_label(form.title) }}
+            {{ form_widget(form.title) }}
+            <div class="form-errors" data-error-for="title">{{ form_errors(form.title) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.description) }}
+            {{ form_widget(form.description) }}
+            <div class="form-errors" data-error-for="description">{{ form_errors(form.description) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.type) }}
+            {{ form_widget(form.type) }}
+            <div class="form-errors" data-error-for="type">{{ form_errors(form.type) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.category) }}
+            {{ form_widget(form.category) }}
+            <div class="form-errors" data-error-for="category">{{ form_errors(form.category) }}</div>
+            <div class="youtube-fetch-status" data-state="idle">Search an existing category or type a new one.</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.sourceUrl) }}
+            {{ form_widget(form.sourceUrl) }}
+            <div class="content-import-tools">
+                <label class="content-import-query-label" for="random-self-help-query-{{ form.sourceUrl.vars.id }}">Import topic</label>
+                <input
+                    id="random-self-help-query-{{ form.sourceUrl.vars.id }}"
+                    class="content-import-query"
+                    type="text"
+                    data-random-self-help-query
+                    placeholder="Optional: sleep, anxiety, burnout, mindfulness..."
+                >
+                <div class="content-import-help">Leave it blank for a fully random reputable self-help source.</div>
+            </div>
+            <div class="inline-field-actions">
+                <button
+                    class="btn-soft"
+                    type="button"
+                    data-random-self-help
+                    data-fetch-url="{{ path('back_content_random_self_help') }}"
+                    data-title-id="{{ form.title.vars.id }}"
+                    data-description-id="{{ form.description.vars.id }}"
+                    data-image-id="{{ form.imageUrl.vars.id }}"
+                    data-type-id="{{ form.type.vars.id }}"
+                    data-category-id="{{ form.category.vars.id }}"
+                    data-source-id="{{ form.sourceUrl.vars.id }}"
+                >
+                    Import Random Self-Help Content
+                </button>
+                <button
+                    class="btn-soft"
+                    type="button"
+                    data-youtube-fetch
+                    data-fetch-url="{{ path('back_content_youtube_details') }}"
+                    data-source-id="{{ form.sourceUrl.vars.id }}"
+                    data-title-id="{{ form.title.vars.id }}"
+                    data-description-id="{{ form.description.vars.id }}"
+                    data-image-id="{{ form.imageUrl.vars.id }}"
+                    data-type-id="{{ form.type.vars.id }}"
+                >
+                    Import YouTube details
+                </button>
+            </div>
+            <div class="youtube-fetch-status" data-youtube-fetch-status></div>
+            <div class="form-errors" data-error-for="sourceUrl">{{ form_errors(form.sourceUrl) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.imageUrl) }}
+            {{ form_widget(form.imageUrl) }}
+            <div class="form-errors" data-error-for="imageUrl">{{ form_errors(form.imageUrl) }}</div>
+        </div>
+    </div>
+
+    {% set button_label = button_label|default('Save') %}
+    {% set action_emoji = '💾' %}
+    {% if 'Create' in button_label %}
+        {% set action_emoji = '➕' %}
+    {% elseif 'Update' in button_label %}
+        {% set action_emoji = '✏️' %}
+    {% endif %}
+
+    <div class="form-actions">
+        <button class="btn-primary btn-icon" type="submit" title="{{ button_label }}" aria-label="{{ button_label }}">{{ action_emoji }}</button>
+        <a class="btn-secondary" href="{{ path('back_content_index') }}">Cancel</a>
+    </div>
+{{ form_end(form) }}
+
+<script>
+    (function () {
+        const initContentImportActions = function () {
+            document.querySelectorAll('.content-form').forEach(function (form) {
+                if (form.dataset.importActionsBound === '1') {
+                    return;
+                }
+
+                const trigger = form.querySelector('[data-youtube-fetch]');
+                const randomTrigger = form.querySelector('[data-random-self-help]');
+                const statusNode = form.querySelector('[data-youtube-fetch-status]');
+
+                if (!trigger && !randomTrigger) {
+                    return;
+                }
+
+                const fromTrigger = randomTrigger || trigger;
+                const sourceField = document.getElementById((fromTrigger && fromTrigger.dataset.sourceId) || '');
+                const titleField = document.getElementById((fromTrigger && fromTrigger.dataset.titleId) || '');
+                const descriptionField = document.getElementById((fromTrigger && fromTrigger.dataset.descriptionId) || '');
+                const imageField = document.getElementById((fromTrigger && fromTrigger.dataset.imageId) || '');
+                const typeField = document.getElementById((fromTrigger && fromTrigger.dataset.typeId) || '');
+                const categoryField = document.getElementById((randomTrigger && randomTrigger.dataset.categoryId) || '');
+                const randomQueryField = form.querySelector('[data-random-self-help-query]');
+
+                const setStatus = function (message, kind) {
+                    if (!statusNode) {
+                        return;
+                    }
+
+                    statusNode.textContent = message;
+                    statusNode.dataset.state = kind || 'idle';
+                };
+
+                const dispatchFieldEvents = function (field) {
+                    if (!field) {
+                        return;
+                    }
+
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                    field.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+
+                const setFieldValue = function (field, value) {
+                    if (!field || value === undefined || value === null) {
+                        return;
+                    }
+
+                    const normalized = String(value).trim();
+                    if (!normalized) {
+                        return;
+                    }
+
+                    if (field.tomselect) {
+                        field.tomselect.addOption({ value: normalized, text: normalized });
+                        field.tomselect.setValue(normalized, true);
+                    } else {
+                        field.value = normalized;
+                        dispatchFieldEvents(field);
+                    }
+                };
+
+                if (trigger) {
+                    trigger.addEventListener('click', async function () {
+                        const url = (sourceField && sourceField.value || '').trim();
+                        if (!url) {
+                            setStatus('Add a YouTube URL first.', 'error');
+                            return;
+                        }
+
+                        setStatus('Fetching YouTube details...', 'loading');
+                        trigger.disabled = true;
+
+                        try {
+                            const response = await fetch(trigger.dataset.fetchUrl + '?url=' + encodeURIComponent(url), {
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json'
+                                }
+                            });
+
+                            const payload = await response.json();
+                            if (!response.ok) {
+                                throw new Error(payload.message || 'Could not load YouTube details.');
+                            }
+
+                            if (titleField && !titleField.value.trim() && payload.title) {
+                                titleField.value = payload.title;
+                            }
+
+                            if (descriptionField && !descriptionField.value.trim() && payload.description) {
+                                descriptionField.value = payload.description;
+                            }
+
+                            if (imageField && payload.imageUrl) {
+                                imageField.value = payload.imageUrl;
+                            }
+
+                            if (sourceField && payload.sourceUrl) {
+                                sourceField.value = payload.sourceUrl;
+                            }
+
+                            if (typeField && payload.type) {
+                                typeField.value = payload.type;
+                            }
+
+                            setStatus('YouTube details imported successfully.', 'success');
+                        } catch (error) {
+                            setStatus(error.message || 'Could not load YouTube details.', 'error');
+                        } finally {
+                            trigger.disabled = false;
+                        }
+                    });
+                }
+
+                if (randomTrigger) {
+                    randomTrigger.addEventListener('click', async function () {
+                        setStatus('Fetching random self-help content...', 'loading');
+                        randomTrigger.disabled = true;
+
+                        try {
+                            const requestUrl = new URL(randomTrigger.dataset.fetchUrl, window.location.origin);
+                            const topicQuery = (randomQueryField && randomQueryField.value || '').trim();
+                            if (topicQuery) {
+                                requestUrl.searchParams.set('queries', topicQuery);
+                            }
+
+                            const response = await fetch(requestUrl.toString(), {
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json'
+                                }
+                            });
+
+                            const payload = await response.json();
+                            if (!response.ok) {
+                                throw new Error(payload.message || 'Could not load random self-help content.');
+                            }
+
+                            setFieldValue(titleField, payload.title);
+                            setFieldValue(descriptionField, payload.description);
+                            setFieldValue(imageField, payload.imageUrl);
+                            setFieldValue(sourceField, payload.sourceUrl);
+                            setFieldValue(typeField, payload.type);
+                            setFieldValue(categoryField, payload.category);
+
+                            setStatus('Random self-help content imported from the crawler.', 'success');
+                        } catch (error) {
+                            const message = error.message || 'Could not load random self-help content.';
+                            setStatus(message, 'error');
+                            window.alert(message);
+                        } finally {
+                            randomTrigger.disabled = false;
+                        }
+                    });
+                }
+
+                form.dataset.importActionsBound = '1';
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', initContentImportActions);
+        document.addEventListener('turbo:load', initContentImportActions);
+        initContentImportActions();
+    })();
+</script>

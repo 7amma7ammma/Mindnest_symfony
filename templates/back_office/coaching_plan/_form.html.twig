@@ -1,0 +1,44 @@
+{{ form_start(form, {'attr': {'class': 'content-form', 'novalidate': 'novalidate'}}) }}
+    {% if form.vars.errors|length > 0 %}
+        <div class="form-errors" style="margin-bottom: 16px;">{{ form_errors(form) }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+        {% if form.userId is defined %}
+            <div class="form-field">
+                {{ form_label(form.userId) }}
+                {{ form_widget(form.userId) }}
+                <div class="form-errors">{{ form_errors(form.userId) }}</div>
+            </div>
+        {% endif %}
+
+        <div class="form-field">
+            {{ form_label(form.title) }}
+            {{ form_widget(form.title) }}
+            <div class="form-errors">{{ form_errors(form.title) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.description) }}
+            {{ form_widget(form.description) }}
+            <div class="form-errors">{{ form_errors(form.description) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.goals) }}
+            {{ form_widget(form.goals) }}
+            <div class="form-errors">{{ form_errors(form.goals) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.imageFile) }}
+            {{ form_widget(form.imageFile) }}
+            <div class="form-errors">{{ form_errors(form.imageFile) }}</div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn-primary" type="submit">{{ button_label|default('Save plan') }}</button>
+        <a class="btn-secondary" href="{{ path('back_coaching_plan_index') }}">Cancel</a>
+    </div>
+{{ form_end(form) }}

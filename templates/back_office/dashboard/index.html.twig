@@ -1,0 +1,82 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Dashboard{% endblock %}
+{% block back_title %}Admin Dashboard{% endblock %}
+{% block back_subtitle %}A simple home page with platform stats and clean shortcuts to the existing module workspaces.{% endblock %}
+
+{% block body %}
+    <section class="metric-grid metric-grid-wide">
+        <article class="metric-card">
+            <div class="metric-label">Users</div>
+            <div class="metric-value">{{ stats.users }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Content</div>
+            <div class="metric-value">{{ stats.content }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Coaching Plans</div>
+            <div class="metric-value">{{ stats.plans }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Exercises</div>
+            <div class="metric-value">{{ stats.exercises }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Sessions</div>
+            <div class="metric-value">{{ stats.sessions }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Feedback</div>
+            <div class="metric-value">{{ stats.feedback }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Comments</div>
+            <div class="metric-value">{{ stats.comments }}</div>
+        </article>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="back-card dashboard-hero">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Module access</h2>
+                    <p class="panel-subtitle">Everything stays in its own module. This page just gives admins a cleaner place to start.</p>
+                </div>
+            </div>
+
+            <div class="dashboard-module-grid">
+                <a class="dashboard-module-card" href="{{ path('back_content_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Content</strong>
+                    <span>Articles, media, and catalog management.</span>
+                </a>
+                <a class="dashboard-module-card" href="{{ path('back_user_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Users</strong>
+                    <span>Accounts, access, and moderation-related user actions.</span>
+                </a>
+                <a class="dashboard-module-card" href="{{ path('back_coaching_plan_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Coaching</strong>
+                    <span>Plans and exercises with the existing coaching flow.</span>
+                </a>
+                <a class="dashboard-module-card" href="{{ path('back_session_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Sessions</strong>
+                    <span>Therapy scheduling and follow-up operations.</span>
+                </a>
+                <a class="dashboard-module-card" href="{{ path('back_feedback_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Feedback</strong>
+                    <span>Session reviews and patient follow-up responses.</span>
+                </a>
+                <a class="dashboard-module-card" href="{{ path('back_comment_index') }}">
+                    <span class="dashboard-module-kicker">Module</span>
+                    <strong>Comments</strong>
+                    <span>Community discussion and moderation tools.</span>
+                </a>
+            </div>
+        </article>
+    </section>
+{% endblock %}

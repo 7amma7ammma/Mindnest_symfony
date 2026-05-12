@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Helvetica,Arial,sans-serif; font-size:13px; color:#1a1a2e; line-height:1.6; background:#fff; }
+
+  /* ── Header ── */
+  .header { background:#3d5a8a; color:#fff; padding:0; }
+  .header-inner { padding:24px 36px; display:table; width:100%; }
+  .header-left  { display:table-cell; vertical-align:middle; }
+  .header-right { display:table-cell; vertical-align:middle; text-align:right; width:150px; }
+
+  /* Logo + brand block */
+  .logo-brand { display:table; }
+  .logo-cell  { display:table-cell; vertical-align:middle; padding-right:14px; }
+  .brand-cell { display:table-cell; vertical-align:middle; }
+  .brand-tag  { font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#b8cfe8; margin-bottom:4px; }
+  .doc-title  { font-size:20px; font-weight:700; letter-spacing:-.4px; color:#fff; }
+  .doc-sub    { font-size:11px; color:rgba(184,207,232,.8); margin-top:2px; }
+
+  .header-meta { font-size:10px; color:rgba(184,207,232,.8); line-height:1.9; text-align:right; }
+  .header-meta strong { color:#fff; }
+
+  /* ── Accent bar ── */
+  .accent-bar { height:4px; background:linear-gradient(90deg,#5b8fc9,#7ab3e0,#a8d0ef,#c8e2f5); }
+
+  /* ── Body ── */
+  .body { padding:24px 36px 70px; }
+
+  /* ── Confidential banner ── */
+  .confidential-banner { background:#f0f5ff; border:1px solid #c7d8f0; border-radius:8px; padding:8px 14px; text-align:center; font-size:10px; color:#3d5a8a; margin-bottom:20px; letter-spacing:.04em; font-weight:600; }
+
+  /* ── Section ── */
+  .section { margin-bottom:22px; }
+  .section-title {
+    font-size:10px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.1em; color:#3d5a8a;
+    border-bottom:2px solid #c7d8f0;
+    padding-bottom:5px; margin-bottom:12px;
+    display:flex; align-items:center; gap:6px;
+  }
+
+  /* ── Info table ── */
+  table { width:100%; border-collapse:collapse; }
+  td { padding:7px 10px; vertical-align:top; border-bottom:1px solid #f0f5ff; }
+  td:first-child { color:#6b7280; font-size:11.5px; width:40%; background:#f8faff; border-radius:4px 0 0 4px; }
+  td:last-child { font-weight:600; font-size:12.5px; }
+  tr:last-child td { border-bottom:none; }
+
+  /* ── Pills ── */
+  .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .pill-scheduled { background:#dbeafe; color:#1d4ed8; }
+  .pill-completed  { background:#d1fae5; color:#065f46; }
+  .pill-cancelled  { background:#fee2e2; color:#991b1b; }
+
+  /* ── Notes/Reason boxes ── */
+  .notes-box  { background:#f0f5ff; border:1px solid #c7d8f0; border-left:3px solid #3d5a8a; border-radius:6px; padding:12px 14px; font-size:12px; color:#374151; line-height:1.7; }
+  .reason-box { background:#fff5f5; border:1px solid #fecaca; border-left:3px solid #dc2626; border-radius:6px; padding:12px 14px; font-size:12px; color:#991b1b; }
+
+  /* ── Stars ── */
+  .stars { color:#f59e0b; font-size:17px; letter-spacing:2px; }
+
+  /* ── Sentiment ── */
+  .sentiment-badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:10px; font-weight:700; text-transform:uppercase; }
+  .sentiment-positive { background:#d1fae5; color:#065f46; }
+  .sentiment-negative { background:#fee2e2; color:#991b1b; }
+  .sentiment-neutral  { background:#f3f4f6; color:#374151; }
+  .sentiment-mixed    { background:#fef9c3; color:#713f12; }
+
+  /* ── Divider ── */
+  .divider { height:1px; background:#e8f0fe; margin:20px 0; }
+
+  /* ── Footer ── */
+  .footer { position:fixed; bottom:0; left:0; right:0; background:#3d5a8a; padding:8px 36px; display:table; width:100%; }
+  .footer-left  { display:table-cell; font-size:10px; color:#b8cfe8; vertical-align:middle; }
+  .footer-right { display:table-cell; text-align:right; font-size:10px; color:#b8cfe8; vertical-align:middle; }
+  .footer-brand { font-weight:700; color:#fff; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="logo-brand">
+        <div class="logo-cell">
+          <!-- MindNest Brain-Tree Logo -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="64" height="64">
+            <ellipse cx="38" cy="44" rx="13" ry="11" fill="#b8cfe8"/>
+            <ellipse cx="36" cy="58" rx="12" ry="10" fill="#b8cfe8"/>
+            <ellipse cx="44" cy="68" rx="10" ry="9" fill="#b8cfe8"/>
+            <ellipse cx="82" cy="44" rx="13" ry="11" fill="#b8cfe8"/>
+            <ellipse cx="84" cy="58" rx="12" ry="10" fill="#b8cfe8"/>
+            <ellipse cx="76" cy="68" rx="10" ry="9" fill="#b8cfe8"/>
+            <ellipse cx="52" cy="30" rx="11" ry="10" fill="#b8cfe8"/>
+            <ellipse cx="68" cy="30" rx="11" ry="10" fill="#b8cfe8"/>
+            <ellipse cx="60" cy="52" rx="20" ry="22" fill="#b8cfe8"/>
+            <line x1="38" y1="42" x2="44" y2="50" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="36" y1="56" x2="44" y2="62" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="82" y1="42" x2="76" y2="50" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="84" y1="56" x2="76" y2="62" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="52" y1="32" x2="56" y2="42" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="68" y1="32" x2="64" y2="42" stroke="#3d5a8a" stroke-width="2" stroke-linecap="round"/>
+            <line x1="60" y1="30" x2="60" y2="72" stroke="#3d5a8a" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="56" y="70" width="8" height="20" rx="3" fill="#b8cfe8"/>
+            <line x1="60" y1="84" x2="50" y2="93" stroke="#b8cfe8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="84" x2="70" y2="93" stroke="#b8cfe8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="60" y1="88" x2="54" y2="96" stroke="#b8cfe8" stroke-width="2" stroke-linecap="round"/>
+            <line x1="60" y1="88" x2="66" y2="96" stroke="#b8cfe8" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-cell">
+          <div class="brand-tag">MindNest Therapy Platform</div>
+          <div class="doc-title">Session Report</div>
+          <div class="doc-sub">Confidential Patient Document</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-meta">
+        Generated<br>
+        <strong>{{ generated_at|date('d M Y') }}</strong><br>
+        {{ generated_at|date('H:i') }}<br><br>
+        Session <strong>#{{ session.id }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="accent-bar"></div>
+
+<div class="body">
+
+  <div class="confidential-banner">
+    🔒 CONFIDENTIAL — This document is intended solely for the named patient and authorised care providers.
+  </div>
+
+  <!-- Session Details -->
+  <div class="section">
+    <p class="section-title"><span>📋</span> Session Details</p>
+    <table>
+      <tr><td>Session ID</td><td>#{{ session.id }}</td></tr>
+      <tr><td>Therapist</td><td>{{ session.psychologist ? session.psychologist.name : '—' }}</td></tr>
+      <tr><td>Patient</td><td>{{ session.patient ? session.patient.name : '—' }}</td></tr>
+      <tr><td>Date &amp; Time</td><td>{{ session.sessionDate ? session.sessionDate|date('l, d M Y · H:i') : '—' }}</td></tr>
+      <tr><td>Duration</td><td>{{ session.durationMinutes }} minutes</td></tr>
+      <tr>
+        <td>Status</td>
+        <td><span class="pill pill-{{ session.sessionStatus|lower }}">{{ session.sessionStatus }}</span></td>
+      </tr>
+      <tr><td>Booked on</td><td>{{ session.createdAt ? session.createdAt|date('d M Y') : '—' }}</td></tr>
+      {% if session.rescheduledFrom %}
+      <tr><td>Originally scheduled</td><td>{{ session.rescheduledFrom|date('d M Y · H:i') }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+
+  {% if session.sessionNotes %}
+  <div class="section">
+    <p class="section-title"><span>📝</span> Session Notes</p>
+    <div class="notes-box">{{ session.sessionNotes }}</div>
+  </div>
+  {% endif %}
+
+  {% if session.sessionStatus == 'Cancelled' and session.cancelReason %}
+  <div class="section">
+    <p class="section-title"><span>❌</span> Cancellation</p>
+    <div class="reason-box"><strong>Reason:</strong> {{ session.displayCancelReason }}</div>
+  </div>
+  {% endif %}
+
+  <div class="divider"></div>
+
+  <!-- Feedback -->
+  <div class="section">
+    <p class="section-title"><span>💬</span> Session Feedback</p>
+    {% if feedback %}
+      <table>
+        <tr>
+          <td>Rating</td>
+          <td>
+            <span class="stars">{{ feedback.stars }}</span>
+            <span style="font-size:11px;color:#6b7280;margin-left:6px;">{{ feedback.rating }}/5</span>
+          </td>
+        </tr>
+        <tr><td>Submitted</td><td>{{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : '—' }}</td></tr>
+        {% if feedback.sentiment %}
+        <tr>
+          <td>Sentiment</td>
+          <td>
+            <span class="sentiment-badge sentiment-{{ feedback.sentiment|lower }}">{{ feedback.sentiment }}</span>
+            {% if feedback.sentimentScore %}
+              <span style="font-size:11px;color:#6b7280;margin-left:6px;">
+                {{ (feedback.sentimentScore * 100)|round }}% confidence
+              </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
+      </table>
+      {% if feedback.comment %}
+        <div class="notes-box" style="margin-top:10px;">{{ feedback.comment }}</div>
+      {% endif %}
+    {% else %}
+      <p style="color:#9ca3af;font-style:italic;font-size:12px;">No feedback was submitted for this session.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="footer-left">
+    <span class="footer-brand">MindNest</span> · Confidential Patient Record
+  </div>
+  <div class="footer-right">
+    Session #{{ session.id }} · Generated {{ generated_at|date('d M Y H:i') }}
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}{{ plan.title }} | Coaching Plan{% endblock %}
+
+{% block body %}
+    {% set progress = planProgress[plan.planId] ?? {
+        'completed': 0,
+        'total': plan.exercises|length,
+        'percentage': 0,
+        'in_progress': 0,
+        'not_started': 0,
+        'skipped': 0
+    } %}
+    <section class="hero-panel is-detail">
+        <div>
+            <div class="detail-top-actions">
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_index') }}">{{ coach_ui('detail.back_to_plans') }}</a>
+                {% include 'front_office/coaching/_language_switch.html.twig' %}
+            </div>
+
+            <span class="hero-kicker">{{ coach_ui('detail.coaching_plan') }}</span>
+            <h1 class="hero-title">{{ coach_text(plan.title) }}</h1>
+            <p class="hero-subtitle">{{ coach_text(plan.description ?: coach_ui('placeholder.no_description')) }}</p>
+
+            <div class="detail-stats">
+                <span class="stat-chip">{{ plan.exercises|length }} exercises</span>
+                <span class="stat-chip">{{ coach_ui('meta.coach_prefix') }} {{ ownerName }}</span>
+                <span class="stat-chip">{{ favoriteCount }} {{ coach_ui('meta.favorites_count') }}</span>
+                <span class="stat-chip">{{ planImage ? coach_ui('detail.image_available') : coach_ui('detail.no_image') }}</span>
+            </div>
+
+            <div class="progress-panel">
+                <div class="progress-copy">
+                    <strong>{{ coach_ui('detail.your_progress') }}</strong>
+                    <span>{{ progress.completed }}/{{ progress.total }} {{ coach_ui('detail.exercises_completed') }}</span>
+                </div>
+                <div class="progress-bar-shell progress-bar-shell-large">
+                    <span class="progress-bar-fill" style="width: {{ progress.percentage }}%;"></span>
+                </div>
+            </div>
+
+            <div class="hero-actions">
+                <a
+                    class="btn-soft"
+                    href="{{ path('front_coaching_plan_show', {'planId': plan.planId, 'summarize': 1}) }}"
+                >
+                    {{ coach_ui('button.ai_summary') }}
+                </a>
+                <button
+                    class="btn-soft"
+                    type="button"
+                    onclick="document.getElementById('plan-analytics-dialog').showModal();"
+                >
+                    {{ coach_ui('analytics.show_button') }}
+                </button>
+            </div>
+        </div>
+
+        <div class="hero-side">
+            <div class="hero-feature-card">
+                <div class="hero-feature-media">
+                    {% if planImage %}
+                        <img src="{{ asset('uploads/plans/' ~ planImage) }}" alt="{{ plan.title }}">
+                    {% else %}
+                        <div class="hero-feature-placeholder">Plan</div>
+                    {% endif %}
+                </div>
+
+                {% if canManagePlan %}
+                    <div class="action-cluster">
+                        <a class="btn-primary" href="{{ path('front_exercise_new', {'planId': plan.planId}) }}">{{ coach_ui('button.add_exercise') }}</a>
+                        <a class="btn-soft" href="{{ path('front_coaching_plan_edit', {'planId': plan.planId}) }}">{{ coach_ui('detail.edit_plan') }}</a>
+                        <form method="post" action="{{ path('front_coaching_plan_delete', {'planId': plan.planId}) }}" onsubmit="return confirm('Delete this plan and all its exercises?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('front_delete_plan_' ~ plan.planId) }}">
+                            <button class="btn-danger" type="submit">Delete plan</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="detail-layout">
+        <div class="detail-main">
+            {% if aiSummary %}
+                <article class="detail-card">
+                    <h2 class="section-title">{{ coach_ui('summary.title') }}</h2>
+                    <p class="section-subtitle">{{ coach_ui('summary.subtitle') }}</p>
+                    <div class="detail-body">{{ coach_text(aiSummary.summary) }}</div>
+                </article>
+            {% endif %}
+
+            <article class="detail-card">
+                <h2 class="section-title">{{ coach_ui('detail.goals') }}</h2>
+                <div class="detail-body">{{ coach_text(plan.goals ?: coach_ui('detail.no_goals')) }}</div>
+            </article>
+
+            <section class="detail-card">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">{{ coach_ui('detail.exercises') }}</h2>
+                        <p class="section-subtitle">{{ plan.exercises|length }} exercise{{ plan.exercises|length != 1 ? 's' : '' }} {{ coach_ui('detail.inside_plan') }}</p>
+                    </div>
+                </div>
+
+                {% if plan.exercises|length > 0 %}
+                    <div class="coach-card-grid">
+                        {% for exercise in plan.exercises %}
+                            {% set exerciseImage = exerciseImages[exercise.exerciseId] ?? null %}
+                            <article class="coach-plan-card">
+                                <a class="coach-card-link" href="{{ path('front_exercise_show', {'exerciseId': exercise.exerciseId}) }}">
+                                    <div class="coach-card-media">
+                                        {% if exerciseImage %}
+                                            <img src="{{ asset('uploads/exercises/' ~ exerciseImage) }}" alt="{{ exercise.title }}">
+                                        {% else %}
+                                            <span>Exercise</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <h3 class="featured-title">{{ coach_text(exercise.title) }}</h3>
+
+                                    <div class="featured-meta">
+                                        <span>{{ exercise.duration }} min</span>
+                                        <span>{{ coach_difficulty(exercise.difficultyLevel) }}</span>
+                                    </div>
+
+                                    <p class="featured-desc">{{ coach_text(exercise.description) }}</p>
+                                </a>
+
+                                {% if canManagePlan %}
+                                    <div class="coach-card-actions">
+                                        <a class="btn-soft" href="{{ path('front_exercise_edit', {'exerciseId': exercise.exerciseId}) }}">Edit</a>
+                                        <form method="post" action="{{ path('front_exercise_delete', {'exerciseId': exercise.exerciseId}) }}" onsubmit="return confirm('Delete this exercise?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('front_delete_exercise_' ~ exercise.exerciseId) }}">
+                                            <button class="btn-danger" type="submit">Delete</button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">{{ coach_ui('detail.no_exercises') }}</div>
+                {% endif %}
+            </section>
+        </div>
+
+        <aside class="detail-side">
+            <article class="side-panel">
+                <h2 class="section-title">{{ coach_ui('detail.plan_snapshot') }}</h2>
+                <ul class="side-list">
+                    <li><span>{{ coach_ui('detail.exercises') }}</span><strong class="side-value">{{ plan.exercises|length }}</strong></li>
+                    <li><span>{{ coach_ui('detail.assigned_coach') }}</span><strong class="side-value">{{ ownerName }}</strong></li>
+                    <li><span>{{ coach_ui('detail.image') }}</span><strong class="side-value">{{ planImage ? coach_ui('detail.available') : coach_ui('detail.pending') }}</strong></li>
+                </ul>
+            </article>
+        </aside>
+    </section>
+
+    <dialog class="analytics-dialog" id="plan-analytics-dialog" aria-labelledby="plan-analytics-title">
+        <div class="analytics-dialog-shell">
+            <div class="analytics-modal-head">
+                <div>
+                    <h2 class="section-title" id="plan-analytics-title">{{ coach_ui('analytics.title') }}</h2>
+                    <p class="section-subtitle">{{ coach_ui('analytics.subtitle') }}</p>
+                </div>
+                <button
+                    class="analytics-modal-close"
+                    type="button"
+                    aria-label="Close analytics"
+                    onclick="document.getElementById('plan-analytics-dialog').close();"
+                >
+                    &times;
+                </button>
+            </div>
+
+            <div class="analytics-modal-body">
+                <div class="analytics-pie-wrap">
+                    <div class="analytics-pie-card">
+                        <div
+                            class="analytics-pie"
+                            data-analytics-chart
+                            data-completed="{{ progress.completed }}"
+                            data-in-progress="{{ progress.in_progress }}"
+                            data-not-started="{{ progress.not_started }}"
+                            data-skipped="{{ progress.skipped }}"
+                        >
+                            {{ render_chart(analyticsChart, {
+                                class: 'analytics-chart-canvas',
+                                width: 220,
+                                height: 220,
+                                'aria-label': 'Plan analytics chart'
+                            }) }}
+                            <div class="analytics-pie-center">
+                                <strong>{{ progress.percentage }}%</strong>
+                                <span>{{ coach_ui('analytics.completion_rate') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analytics-summary">
+                    <div class="analytics-grid">
+                        <div class="analytics-card">
+                            <span class="analytics-label">{{ coach_ui('analytics.completion_rate') }}</span>
+                            <strong class="analytics-value">{{ progress.percentage }}%</strong>
+                        </div>
+                        <div class="analytics-card">
+                            <span class="analytics-label">{{ coach_ui('analytics.completed') }}</span>
+                            <strong class="analytics-value">{{ progress.completed }}</strong>
+                        </div>
+                        <div class="analytics-card">
+                            <span class="analytics-label">{{ coach_ui('analytics.in_progress') }}</span>
+                            <strong class="analytics-value">{{ progress.in_progress }}</strong>
+                        </div>
+                        <div class="analytics-card">
+                            <span class="analytics-label">{{ coach_ui('analytics.not_started') }}</span>
+                            <strong class="analytics-value">{{ progress.not_started }}</strong>
+                        </div>
+                        <div class="analytics-card">
+                            <span class="analytics-label">{{ coach_ui('analytics.skipped') }}</span>
+                            <strong class="analytics-value">{{ progress.skipped }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="analytics-legend">
+                        <div class="analytics-legend-item"><span class="analytics-legend-swatch is-completed"></span><span>{{ coach_ui('analytics.completed') }}: {{ progress.completed }}</span></div>
+                        <div class="analytics-legend-item"><span class="analytics-legend-swatch is-progress"></span><span>{{ coach_ui('analytics.in_progress') }}: {{ progress.in_progress }}</span></div>
+                        <div class="analytics-legend-item"><span class="analytics-legend-swatch is-not-started"></span><span>{{ coach_ui('analytics.not_started') }}: {{ progress.not_started }}</span></div>
+                        <div class="analytics-legend-item"><span class="analytics-legend-swatch is-skipped"></span><span>{{ coach_ui('analytics.skipped') }}: {{ progress.skipped }}</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </dialog>
+{% endblock %}

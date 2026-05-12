@@ -1,0 +1,300 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block body %}
+    {% set engagement_total = stats.comments + stats.feedbacks + stats.plans + stats.patient_sessions + stats.therapist_sessions %}
+    {% set readiness_label = profile_health.score >= 85 ? 'Excellent readiness' : (profile_health.score >= 65 ? 'Strong foundation' : 'Needs attention') %}
+    {% set insight_state = user.lastInsightAt ? 'AI-generated insight' : 'Fallback insight' %}
+
+    <section class="hero-panel is-detail profile-hero-panel">
+        <div class="profile-hero-stack">
+            <span class="hero-kicker">My Profile</span>
+            <div class="profile-identity">
+                {% if user.profilePhotoPublicPath %}
+                    <img src="{{ asset(user.profilePhotoPublicPath) }}" alt="{{ user.name }}" class="profile-avatar">
+                {% else %}
+                    <div class="profile-avatar profile-avatar-fallback">{{ user.name|slice(0, 1)|upper }}</div>
+                {% endif %}
+
+                <div class="profile-identity-copy">
+                    <h1 class="hero-title">{{ user.name }}</h1>
+                    <p class="hero-subtitle">A refined operational view of your account, care activity, and overall profile readiness across MindNest.</p>
+                    <p class="profile-hero-note">{{ user.profileBio ?: 'Add a short bio to help personalize recommendations and strengthen your profile insight.' }}</p>
+                </div>
+            </div>
+
+            <div class="hero-stats">
+                <span class="stat-chip">{{ user.role|lower|title }}</span>
+                <span class="stat-chip">{{ user.isActive ? 'Active account' : 'Inactive account' }}</span>
+                <span class="stat-chip">Profile health {{ profile_health.score }}%</span>
+                <span class="stat-chip">{{ insight_state }}</span>
+            </div>
+
+            <div class="profile-metric-grid">
+                <article class="profile-metric-card">
+                    <span class="profile-metric-label">Readiness</span>
+                    <strong>{{ readiness_label }}</strong>
+                    <p>{{ profile_health.completed }}/{{ profile_health.total }} profile checkpoints completed.</p>
+                </article>
+                <article class="profile-metric-card">
+                    <span class="profile-metric-label">Engagement</span>
+                    <strong>{{ engagement_total }}</strong>
+                    <p>Total recorded interactions across sessions, plans, comments, and feedback.</p>
+                </article>
+                <article class="profile-metric-card">
+                    <span class="profile-metric-label">Recommendation Status</span>
+                    <strong>{{ user.isPatient ? therapist_matches|length ~ ' therapists shortlisted' : 'Professional review aware' }}</strong>
+                    <p>{{ user.isPatient ? 'Recommendations are ranked from your current profile, matching preference, and therapist readiness.' : 'Insights reflect profile quality, activity, and the current approval state of your account.' }}</p>
+                </article>
+            </div>
+        </div>
+
+        <aside class="profile-summary-panel">
+            <div class="profile-summary-block">
+                <span class="profile-summary-label">Account Summary</span>
+                <ul class="profile-summary-list">
+                    <li><span>Email</span><strong>{{ user.email }}</strong></li>
+                    <li><span>Age</span><strong>{{ user.age ?? 'Not set' }}</strong></li>
+                    <li><span>Gender</span><strong>{{ user.gender ?: 'Not set' }}</strong></li>
+                    <li><span>Average rating</span><strong>{{ stats.avg_rating ? stats.avg_rating|number_format(1) ~ '/5' : 'N/A' }}</strong></li>
+                    {% if user.isPatient %}
+                        <li><span>Therapist preference</span><strong>{{ user.preferredTherapistGender ?: 'No preference' }}</strong></li>
+                    {% elseif user.requiresManualApproval %}
+                        <li><span>Specialization</span><strong>{{ user.specialization ?: 'Not set' }}</strong></li>
+                    {% endif %}
+                    <li><span>Insight updated</span><strong>{{ user.lastInsightAt ? user.lastInsightAt|date('d M Y H:i') : 'Not saved yet' }}</strong></li>
+                </ul>
+            </div>
+
+            <div class="profile-summary-block">
+                <span class="profile-summary-label">Activity Snapshot</span>
+                <div class="profile-activity-grid">
+                    <article>
+                        <strong>{{ stats.comments }}</strong>
+                        <span>Comments</span>
+                    </article>
+                    <article>
+                        <strong>{{ stats.feedbacks }}</strong>
+                        <span>Feedbacks</span>
+                    </article>
+                    <article>
+                        <strong>{{ stats.plans }}</strong>
+                        <span>Plans</span>
+                    </article>
+                    <article>
+                        <strong>{{ stats.patient_sessions + stats.therapist_sessions }}</strong>
+                        <span>Sessions</span>
+                    </article>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <section class="detail-layout profile-layout">
+        <div class="detail-main">
+            <div class="surface-card profile-editor-card">
+                <div class="section-heading-inline">
+                    <div>
+                        <h2 class="section-title">Update Profile</h2>
+                        <p class="section-subtitle">Keep your identity, uploads, and matching preferences aligned with your current needs.</p>
+                    </div>
+                    <span class="profile-inline-badge">Insight refreshes automatically after save</span>
+                </div>
+
+                {% if error %}
+                    <div class="flash flash-error">{{ error }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ path('front_profile_show') }}" class="content-form" enctype="multipart/form-data">
+                    <input type="hidden" name="_token" value="{{ csrf_token('front_profile_update') }}">
+
+                    <div class="therapy-form-grid">
+                        <div class="field-group">
+                            <label for="profile_name">Full Name</label>
+                            <input id="profile_name" type="text" name="name" value="{{ user.name }}" required>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_email">Email</label>
+                            <input id="profile_email" type="email" name="email" value="{{ user.email }}" required>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_age">Age</label>
+                            <input id="profile_age" type="number" min="1" name="age" value="{{ user.age ?? '' }}">
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_gender">Gender</label>
+                            <select id="profile_gender" name="gender">
+                                <option value="">Choose gender</option>
+                                {% for gender in genders %}
+                                    <option value="{{ gender }}" {{ user.gender == gender ? 'selected' : '' }}>{{ gender }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_role">Role</label>
+                            <input id="profile_role" type="text" value="{{ user.role|lower|title }}" disabled>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_status">Status</label>
+                            <input id="profile_status" type="text" value="{{ user.isActive ? 'Active' : 'Inactive' }}" disabled>
+                        </div>
+
+                        {% if user.isPatient %}
+                            <div class="field-group">
+                                <label for="profile_preferred_therapist_gender">Preferred Therapist Gender</label>
+                                <select id="profile_preferred_therapist_gender" name="preferred_therapist_gender">
+                                    {% for preference in therapist_preferences %}
+                                        <option value="{{ preference }}" {{ (user.preferredTherapistGender ?? 'No Preference') == preference ? 'selected' : '' }}>{{ preference }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        {% endif %}
+
+                        {% if user.requiresManualApproval %}
+                            <div class="field-group">
+                                <label for="profile_specialization">Specialization</label>
+                                <input id="profile_specialization" type="text" name="specialization" value="{{ user.specialization ?? '' }}" placeholder="Stress, anxiety, sleep, performance...">
+                            </div>
+                        {% endif %}
+
+                        <div class="field-group form-field-wide">
+                            <label for="profile_bio">Short Bio</label>
+                            <input id="profile_bio" type="text" name="profile_bio" value="{{ user.profileBio ?? '' }}" placeholder="Add a short profile summary, goals, or context.">
+                        </div>
+
+                        <div class="field-group">
+                            <label for="profile_profile_photo">Profile Photo</label>
+                            <input id="profile_profile_photo" type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp">
+                            {% if user.profilePhotoPublicPath %}
+                                <small><a href="{{ asset(user.profilePhotoPublicPath) }}" target="_blank" rel="noreferrer">View current photo</a></small>
+                            {% endif %}
+                        </div>
+
+                        {% if user.requiresManualApproval %}
+                            <div class="field-group">
+                                <label for="profile_verification_document">Professional Document</label>
+                                <input id="profile_verification_document" type="file" name="verification_document" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx">
+                                {% if user.verificationDocumentPublicPath %}
+                                    <small><a href="{{ asset(user.verificationDocumentPublicPath) }}" target="_blank" rel="noreferrer">Open uploaded document</a></small>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="therapy-form-actions">
+                        <button type="submit" class="btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="surface-card insight-card">
+                <div class="section-heading-inline">
+                    <div>
+                        <h2 class="section-title">AI Profile Insight</h2>
+                        <p class="section-subtitle">A professional profile brief generated from account activity, profile quality, and recommendation context.</p>
+                    </div>
+                    <form method="post" action="{{ path('front_profile_refresh_insights') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('front_profile_refresh_insights') }}">
+                        <button type="submit" class="btn-secondary">Refresh Insight</button>
+                    </form>
+                </div>
+
+                <div class="insight-shell">
+                    <div class="insight-accent"></div>
+                    <div class="insight-content">
+                        <p class="profile-insight-copy">{{ insight_summary }}</p>
+                        <div class="insight-meta-row">
+                            <span class="meta-pill">{{ user.lastInsightAt ? 'Updated ' ~ user.lastInsightAt|date('d M Y H:i') : 'Using local fallback insight' }}</span>
+                            <span class="meta-pill">Profile health {{ profile_health.score }}%</span>
+                            <span class="meta-pill">{{ readiness_label }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if user.isPatient %}
+                <div class="surface-card recommendation-card">
+                    <h2 class="section-title">Recommended Therapists</h2>
+                    <p class="section-subtitle">Curated recommendations based on profile alignment, therapist specialization, platform outcomes, and overall readiness.</p>
+
+                    <div class="match-grid">
+                        {% for match in therapist_matches %}
+                            <article class="match-card">
+                                <div class="match-card-head">
+                                    <div>
+                                        <h3>{{ match.therapist.name }}</h3>
+                                        <p>{{ match.therapist.specialization ?: 'General mental wellness support' }}</p>
+                                    </div>
+                                    <span class="table-pill table-pill-primary">{{ match.fit_label }} | {{ match.score }}%</span>
+                                </div>
+                                <div class="match-data-row">
+                                    <span class="meta-pill">Rating {{ match.rating ? match.rating|number_format(1) ~ '/5' : 'N/A' }}</span>
+                                    <span class="meta-pill">Completed sessions {{ match.completed_sessions }}</span>
+                                    <span class="meta-pill">Profile {{ match.profile_score }}%</span>
+                                </div>
+                                <p class="match-summary">{{ match.summary }}</p>
+                                <ul class="match-reasons">
+                                    {% for reason in match.strengths %}
+                                        <li>{{ reason }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </article>
+                        {% else %}
+                            <p class="section-subtitle">No approved therapist profiles are available yet for matching.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="detail-side">
+            <div class="side-panel profile-health-card">
+                <h2 class="section-title">Profile Health</h2>
+                <div class="profile-health-ring" style="--profile-health: {{ profile_health.score }};">
+                    <div class="profile-health-ring-inner">
+                        <strong>{{ profile_health.score }}%</strong>
+                        <span>Complete</span>
+                    </div>
+                </div>
+                <p class="side-text">Your profile health score reflects how complete your information is for insight generation, recommendations, and profile quality.</p>
+
+                {% if profile_health.missing %}
+                    <ul class="side-list side-list-compact">
+                        {% for item in profile_health.missing %}
+                            <li><span>{{ item }}</span><strong class="side-value">Missing</strong></li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="side-text">Everything needed for a complete profile is filled in.</p>
+                {% endif %}
+            </div>
+
+            <div class="side-panel profile-guidance-card">
+                <h2 class="section-title">Profile Guidance</h2>
+                <p class="side-text">{{ user.isPatient ? 'A stronger profile produces more precise therapist recommendations and more useful AI insight.' : 'Keeping your profile current improves how your professional presence is presented across the platform.' }}</p>
+                <ul class="side-list side-list-compact">
+                    <li><span>Auto insight refresh</span><strong class="side-value">Enabled</strong></li>
+                    <li><span>Manual insight refresh</span><strong class="side-value">Available</strong></li>
+                    <li><span>Latest readiness</span><strong class="side-value">{{ readiness_label }}</strong></li>
+                </ul>
+            </div>
+
+            <div class="side-panel">
+                <h2 class="section-title">Danger Zone</h2>
+                <p class="side-text">Deleting your account attempts to remove it from the database permanently.</p>
+
+                <form method="post" action="{{ path('front_profile_delete') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('front_profile_delete') }}">
+                    <button type="submit" class="btn-danger" onclick="return confirm('Delete your account permanently?');">Delete My Account</button>
+                </form>
+            </div>
+        </div>
+    </section>
+{% endblock %}

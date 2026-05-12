@@ -1,0 +1,18 @@
+{% if session and session.sessionDate %}
+    <section
+        class="countdown-banner"
+        data-live-countdown
+        data-target-at="{{ session.sessionDate|date('Y-m-d\\TH:i:s') }}"
+        data-prefix="{{ prefix|default('Next session in') }}"
+        data-ended-text="{{ ended_text|default('Starting now') }}"
+    >
+        <div class="countdown-body">
+            <span class="countdown-label">{{ label|default('Upcoming session') }}</span>
+            <span class="countdown-timer" data-countdown-output>{{ prefix|default('Next session in') }} calculating...</span>
+        </div>
+
+        {% if view_href is defined %}
+            <a href="{{ view_href }}" class="btn-secondary btn-xs">View session</a>
+        {% endif %}
+    </section>
+{% endif %}

@@ -1,0 +1,37 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Edit Feedback{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">Update Feedback</span>
+            <h1 class="hero-title">Refine your notes on how the session landed.</h1>
+            <p class="hero-subtitle">You can revise both the rating and the written reflection whenever your perspective changes.</p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">Current session</h2>
+            <ul class="side-list">
+                <li><span>Session date</span><strong class="side-value">{{ feedback.session and feedback.session.sessionDate ? feedback.session.sessionDate|date('d M Y · H:i') : 'Not linked' }}</strong></li>
+                <li><span>Therapist</span><strong class="side-value">{{ feedback.session and feedback.session.psychologist ? feedback.session.psychologist.name : 'Unknown' }}</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="detail-layout therapy-form-layout">
+        <div class="surface-card therapy-form-panel">
+            <h2 class="section-title">Edit Feedback</h2>
+            {% include 'front_office/session_feedback/_form.html.twig' with {
+                form: form,
+                cancel_path: feedback.session ? path('front_session_show', {id: feedback.session.id}) : path('front_session_index'),
+                cancel_label: 'Back',
+                submit_label: 'Update Feedback'
+            } only %}
+        </div>
+
+        <aside class="side-panel">
+            <p class="side-text">Editing keeps the same feedback entry, so your history stays tidy and readable.</p>
+        </aside>
+    </section>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% set initial = initial_filters|default({}) %}
+
+<section
+    class="session-experience-shell {{ shell_class|default('') }}"
+    data-session-experience
+    data-scope="{{ scope }}"
+    data-search-url="{{ path('session_experience_search') }}"
+    data-calendar-url="{{ path('session_experience_calendar') }}"
+    data-move-url-template="{{ path('session_experience_move', {id: 0}) }}"
+>
+    <div class="session-experience-toolbar">
+        <label class="session-filter session-filter-search">
+            <span>Live search</span>
+            <input
+                type="text"
+                data-filter="q"
+                value="{{ initial.q|default('') }}"
+                placeholder="{{ search_placeholder|default('Search sessions, people, notes, or status') }}"
+            >
+        </label>
+
+        <label class="session-filter">
+            <span>Status</span>
+            <select data-filter="status">
+                <option value="">All statuses</option>
+                {% for status in ['Scheduled', 'Completed', 'Cancelled', 'Missed'] %}
+                    <option value="{{ status }}" {{ initial.status|default('') == status ? 'selected' : '' }}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        {% if show_therapist_filter|default(false) %}
+            <label class="session-filter">
+                <span>Therapist</span>
+                <input type="text" data-filter="therapist" value="{{ initial.therapist|default('') }}" placeholder="Name or ID">
+            </label>
+        {% endif %}
+
+        {% if show_patient_filter|default(false) %}
+            <label class="session-filter">
+                <span>Patient</span>
+                <input type="text" data-filter="patient" value="{{ initial.patient|default('') }}" placeholder="Name or ID">
+            </label>
+        {% endif %}
+
+        <label class="session-filter">
+            <span>Feedback signal</span>
+            <select data-filter="feedback">
+                <option value="">Any</option>
+                <option value="flagged" {{ initial.feedback|default('') == 'flagged' ? 'selected' : '' }}>Flagged</option>
+                <option value="positive" {{ initial.feedback|default('') == 'positive' ? 'selected' : '' }}>Positive</option>
+                <option value="unrated" {{ initial.feedback|default('') == 'unrated' ? 'selected' : '' }}>Unrated</option>
+            </select>
+        </label>
+
+        <label class="session-filter">
+            <span>From</span>
+            <input type="date" data-filter="date_from" value="{{ initial.date_from|default('') }}">
+        </label>
+
+        <label class="session-filter">
+            <span>To</span>
+            <input type="date" data-filter="date_to" value="{{ initial.date_to|default('') }}">
+        </label>
+
+        <label class="session-filter">
+            <span>Sort</span>
+            <select data-filter="sort">
+                <option value="date" {{ initial.sort|default('date') == 'date' ? 'selected' : '' }}>Date</option>
+                <option value="status" {{ initial.sort|default('') == 'status' ? 'selected' : '' }}>Status</option>
+                <option value="duration" {{ initial.sort|default('') == 'duration' ? 'selected' : '' }}>Duration</option>
+                <option value="therapist" {{ initial.sort|default('') == 'therapist' ? 'selected' : '' }}>Therapist</option>
+                <option value="patient" {{ initial.sort|default('') == 'patient' ? 'selected' : '' }}>Patient</option>
+                <option value="created" {{ initial.sort|default('') == 'created' ? 'selected' : '' }}>Created</option>
+            </select>
+        </label>
+
+        <label class="session-filter">
+            <span>Order</span>
+            <select data-filter="dir">
+                <option value="ASC" {{ initial.dir|default('ASC') == 'ASC' ? 'selected' : '' }}>Ascending</option>
+                <option value="DESC" {{ initial.dir|default('') == 'DESC' ? 'selected' : '' }}>Descending</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="session-experience-grid">
+        <div class="session-search-panel">
+            <div class="session-panel-head">
+                <div>
+                    <p class="session-panel-kicker">Dynamic Search Bundle</p>
+                    <h3>Visible AI signals</h3>
+                </div>
+                <span class="session-panel-meta" data-search-status>Listening for filters...</span>
+            </div>
+
+            <div class="session-ai-strip" data-search-suggestions></div>
+            <div class="session-search-results" data-search-results></div>
+        </div>
+
+        <div class="session-calendar-panel">
+            <div class="session-panel-head">
+                <div>
+                    <p class="session-panel-kicker">Smart Calendar Bundle</p>
+                    <h3>Drag, drop, and edit fast</h3>
+                </div>
+                <div class="session-calendar-legend">
+                    <span class="legend-pill is-scheduled">Scheduled</span>
+                    <span class="legend-pill is-completed">Completed</span>
+                    <span class="legend-pill is-cancelled">Cancelled</span>
+                    <span class="legend-pill is-missed">Missed</span>
+                </div>
+            </div>
+
+            <div class="session-calendar-root" data-calendar-root></div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,31 @@
+<div class="feed-list" id="journal-results">
+    {% for journal in journals %}
+        <article class="feed-card">
+            <div class="feed-body">
+                <div class="feed-meta" style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
+                    <span style="color: #999;">{{ journal.date ? journal.date|date('d M Y H:i') : 'Unknown date' }}</span>
+                    {% if journal.mood %}
+                        <span class="mood-badge" style="display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 4px 12px; border-radius: 4px; font-weight: 500; font-size: 0.85em;">Mood {{ journal.mood }}</span>
+                    {% else %}
+                        <span style="color: #ccc; font-size: 0.85em;">No mood recorded</span>
+                    {% endif %}
+                </div>
+                <h3 class="feed-title">{{ journal.title }}</h3>
+                <p class="feed-desc">{{ journal.content|slice(0, 260) ~ (journal.content|length > 260 ? '...' : '') }}</p>
+            </div>
+
+            {% if not isTherapist %}
+                <div class="feed-side">
+                    <button class="btn-secondary analyze-mood-btn" data-journal-id="{{ journal.id }}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; cursor: pointer;" title="Analyze mood with AI">Analyze mood</button>
+                    <a class="btn-primary" href="{{ path('front_journal_edit', {'id': journal.id}) }}">Edit</a>
+                    <form method="post" action="{{ path('front_journal_delete', {'id': journal.id}) }}" onsubmit="return confirm('Delete this journal entry?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete_journal_' ~ journal.id) }}">
+                        <button class="btn-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            {% endif %}
+        </article>
+    {% else %}
+        <div class="empty-state">No journal entries match the current view.</div>
+    {% endfor %}
+</div>

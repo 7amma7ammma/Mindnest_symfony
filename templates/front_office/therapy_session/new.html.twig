@@ -1,0 +1,122 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Book Session{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <span class="hero-kicker">New Session</span>
+            <h1 class="hero-title">Book your next appointment.</h1>
+            <p class="hero-subtitle">
+                Choose a therapist, pick a date and duration, then add any notes that would help guide the session.
+            </p>
+
+            {% if reschedule_source %}
+                <div style="margin-top:1rem;padding:.9rem 1rem;border-radius:16px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;">
+                    Rebooking session #{{ reschedule_source.id }} originally planned for
+                    {{ reschedule_source.sessionDate ? reschedule_source.sessionDate|date('d M Y H:i') : 'an earlier time' }}.
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">Session overview</h2>
+            <ul class="side-list">
+                <li><span>Default status</span><strong class="side-value">Scheduled</strong></li>
+                <li><span>Available durations</span><strong class="side-value">30–120 min</strong></li>
+                <li><span>Session notes</span><strong class="side-value">Optional</strong></li>
+                <li>
+                    <span>No-show risk</span>
+                    <strong class="side-value">
+                        {% if no_show_risk >= 0.65 %}
+                            High
+                        {% elseif no_show_risk >= 0.35 %}
+                            Moderate
+                        {% else %}
+                            Low
+                        {% endif %}
+                        ({{ (no_show_risk * 100)|round }}%)
+                    </strong>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="detail-layout therapy-form-layout">
+        <div class="surface-card therapy-form-panel">
+            <h2 class="section-title">Session Details</h2>
+            {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'therapy-booking-form', 'data-turbo': 'false'}}) }}
+                {% if form.vars.submitted and not form.vars.valid %}
+                    <div style="margin:0 0 1rem;padding:.9rem 1rem;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-weight:700;">
+                        The session was not booked yet. Please correct the highlighted field below, then submit again.
+                    </div>
+                {% endif %}
+                <div class="form-errors">{{ form_errors(form) }}</div>
+                <div class="field-group">
+                    {{ form_label(form.psychologist) }}
+                    {{ form_widget(form.psychologist) }}
+                    <div class="form-errors">{{ form_errors(form.psychologist) }}</div>
+                </div>
+
+                <div class="therapy-form-grid">
+                    <div class="field-group">
+                        {{ form_label(form.sessionDate) }}
+                        {{ form_widget(form.sessionDate) }}
+                        <small style="color:#64748b;">{{ form_help(form.sessionDate) }} Times are read in Tunisia time.</small>
+                        <div class="form-errors">{{ form_errors(form.sessionDate) }}</div>
+                    </div>
+
+                    <div class="field-group">
+                        {{ form_label(form.durationMinutes) }}
+                        {{ form_widget(form.durationMinutes) }}
+                        <div class="form-errors">{{ form_errors(form.durationMinutes) }}</div>
+                    </div>
+
+                    {% include 'front_office/therapy_session/_conflict_suggestions.html.twig' %}
+                </div>
+
+                <div class="field-group">
+                </div>
+
+                <div class="field-group">
+                    {{ form_label(form.sessionNotes) }}
+                    {{ form_widget(form.sessionNotes) }}
+                    <div class="form-errors">{{ form_errors(form.sessionNotes) }}</div>
+                </div>
+
+                <div class="therapy-form-actions">
+                    <a href="{{ path('front_session_index') }}" class="btn-secondary">Cancel</a>
+                    <button type="submit" class="btn-primary">Book Session</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+        <aside class="side-panel">
+            <h2 class="section-title">AI Therapist Matching</h2>
+            <p class="side-text">These recommendations balance therapist workload, availability fit, ratings, and feedback sentiment.</p>
+
+            {% if recommended_therapists is empty %}
+                <p class="side-text">Therapist recommendations will appear here once availability data is ready.</p>
+            {% else %}
+                <div class="module-list">
+                    {% for recommendation in recommended_therapists %}
+                        <article class="surface-card" style="padding:1rem 1rem 1.1rem;display:grid;gap:.55rem;">
+                            <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+                                <strong>{{ recommendation.therapist.name }}</strong>
+                                <span class="stat-chip">Score {{ (recommendation.score * 100)|round }}</span>
+                            </div>
+                            <p class="side-text" style="margin:0;">{{ recommendation.summary }}</p>
+                            <div class="stats-row">
+                                <span class="stat-chip">Rating {{ recommendation.average_rating }}/5</span>
+                                <span class="stat-chip">{{ recommendation.active_patients }} active patient{{ recommendation.active_patients == 1 ? '' : 's' }}</span>
+                            </div>
+                            {% if recommendation.next_slot %}
+                                <small style="color:#64748b;">Nearest free slot: {{ recommendation.next_slot|date('D d M H:i') }}</small>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </aside>
+    </section>
+{% endblock %}

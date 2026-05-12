@@ -1,0 +1,117 @@
+<script>
+    (function () {
+        function stripBrowserValidationAttributes(form) {
+            form.querySelectorAll('input, textarea, select').forEach(function (field) {
+                ['required', 'pattern', 'min', 'max', 'minlength', 'maxlength', 'step'].forEach(function (attributeName) {
+                    field.removeAttribute(attributeName);
+                });
+            });
+        }
+
+        function initQuizForm() {
+            const form = document.querySelector('[data-quiz-form]');
+            if (!form || form.dataset.jsInitialized === 'true') {
+                return;
+            }
+
+            form.dataset.jsInitialized = 'true';
+            stripBrowserValidationAttributes(form);
+
+            const holder = form.querySelector('[data-collection-holder]');
+            const addButton = form.querySelector('[data-collection-add]');
+
+        if (!holder || !addButton) {
+            return;
+        }
+
+        const syncDuplicateState = function (item) {
+            const optionFields = Array.from(item.querySelectorAll('[data-option-field="true"]'));
+            const errorBox = item.querySelector('[data-duplicate-options-error]');
+            const seen = new Map();
+            let hasDuplicate = false;
+
+            optionFields.forEach(function (field) {
+                const rawValue = (field.value || '').trim().toLowerCase();
+                field.style.borderColor = '';
+                field.style.boxShadow = '';
+
+                if (rawValue === '') {
+                    return;
+                }
+
+                if (!seen.has(rawValue)) {
+                    seen.set(rawValue, []);
+                }
+
+                seen.get(rawValue).push(field);
+            });
+
+            seen.forEach(function (fields) {
+                if (fields.length < 2) {
+                    return;
+                }
+
+                hasDuplicate = true;
+                fields.forEach(function (field) {
+                    field.style.borderColor = '#dc2626';
+                    field.style.boxShadow = '0 0 0 3px rgba(220, 38, 38, 0.12)';
+                });
+            });
+
+            if (errorBox) {
+                errorBox.style.display = hasDuplicate ? 'block' : 'none';
+                errorBox.textContent = hasDuplicate ? 'Each answer option must be different from the others.' : '';
+            }
+        };
+
+        const wireItem = function (item) {
+            const removeButton = item.querySelector('[data-collection-remove]');
+            if (removeButton) {
+                removeButton.addEventListener('click', function () {
+                    item.remove();
+                    refreshLabels();
+                });
+            }
+
+            item.querySelectorAll('[data-option-field="true"]').forEach(function (field) {
+                field.addEventListener('input', function () {
+                    syncDuplicateState(item);
+                });
+            });
+
+            syncDuplicateState(item);
+        };
+
+        const refreshLabels = function () {
+            holder.querySelectorAll('[data-collection-item]').forEach(function (item, index) {
+                const title = item.querySelector('.question-card-head .section-title');
+                if (title) {
+                    title.textContent = 'Question ' + (index + 1);
+                }
+            });
+        };
+
+        holder.querySelectorAll('[data-collection-item]').forEach(wireItem);
+        refreshLabels();
+
+        addButton.addEventListener('click', function () {
+            const prototype = addButton.dataset.prototype || '';
+            const index = Number(holder.dataset.index || holder.children.length);
+            const markup = prototype
+                .replace(/__name__label__/g, String(index + 1))
+                .replace(/__name__/g, String(index));
+
+            holder.insertAdjacentHTML('beforeend', markup);
+            holder.dataset.index = String(index + 1);
+            const item = holder.lastElementChild;
+            if (item) {
+                wireItem(item);
+            }
+            refreshLabels();
+        });
+        }
+
+        initQuizForm();
+        document.addEventListener('turbo:load', initQuizForm);
+    }());
+</script>

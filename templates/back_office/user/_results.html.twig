@@ -1,0 +1,62 @@
+<div class="bo-results-shell">
+    <div class="bo-results-toolbar">
+        <p class="muted-copy">
+            Showing <strong>{{ pagination.getTotalItemCount() }}</strong> user{{ pagination.getTotalItemCount() == 1 ? '' : 's' }}
+            {% if filters.q or filters.role or filters.status or filters.verification %}
+                for the current live filters.
+            {% else %}
+                from the full directory.
+            {% endif %}
+        </p>
+        <span class="table-pill table-pill-primary">Live directory</span>
+    </div>
+
+    <div class="bo-table-wrap">
+        <table class="bo-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Verification</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in pagination %}
+                    <tr>
+                        <td>
+                            <div class="bo-title-cell">
+                                <strong>{{ user.name }}</strong>
+                                <small>{{ user.email }}</small>
+                            </div>
+                        </td>
+                        <td><span class="table-pill">{{ user.role|lower|title }}</span></td>
+                        <td><span class="table-pill {{ user.isActive ? 'table-pill-primary' : 'table-pill-danger' }}">{{ user.isActive ? 'Active' : 'Blocked' }}</span></td>
+                        <td><span class="table-pill">{{ user.verificationStatus|replace({'_': ' '})|lower|title }}</span></td>
+                        <td>{{ user.createdAt ? user.createdAt|date('d M Y H:i') : 'Unknown' }}</td>
+                        <td>
+                            <div class="bo-table-actions">
+                                <a href="{{ path('back_user_show', {id: user.id}) }}" class="table-pill table-pill-primary">View</a>
+                                <form method="post" action="{{ path('back_user_toggle_status', {id: user.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('back_user_toggle_' ~ user.id) }}">
+                                    <input type="hidden" name="from" value="index">
+                                    <button type="submit" class="table-pill {{ user.isActive ? 'table-pill-danger' : 'table-pill-primary' }}">{{ user.isActive ? 'Block' : 'Unblock' }}</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-row">No users match the current filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-center mt-3">
+        {{ knp_pagination_render(pagination) }}
+    </div>
+</div>

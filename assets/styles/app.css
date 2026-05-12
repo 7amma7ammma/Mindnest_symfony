@@ -1,0 +1,107 @@
+body {
+    background-color: skyblue;
+}
+
+/* Quiz choice improvements: make labels full-width and highlight selected option */
+.quiz-choice-group .form-check {
+    display: block;
+    margin-bottom: 0.8rem;
+}
+
+
+/* Visually hide native radio while keeping it accessible */
+.quiz-choice-group .form-check-input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    appearance: none !important;
+}
+
+.quiz-choice-group .form-check-label {
+    display: block;
+    position: relative;
+    padding: 1rem 1.25rem 1rem 3.25rem;
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 12px;
+    background: #fff;
+    color: #0b3948;
+    cursor: pointer;
+    transition: box-shadow 120ms ease, transform 120ms ease, background 120ms ease;
+}
+
+
+.quiz-choice-group .form-check-label::before {
+    /* outer ring */
+    content: '';
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(11,57,72,0.12);
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.quiz-choice-group .form-check-label:hover {
+    box-shadow: 0 6px 18px rgba(11,57,72,0.06);
+}
+
+.quiz-choice-group .form-check-input:checked + .form-check-label,
+.quiz-choice-group .form-check.is-selected .form-check-label {
+    background: linear-gradient(180deg,#e6fbf9,#d8f7f2);
+    border-color: rgba(0,150,136,0.18);
+    box-shadow: 0 8px 28px rgba(0,150,136,0.06);
+}
+
+.quiz-choice-group .form-check-input:checked + .form-check-label::after,
+.quiz-choice-group .form-check.is-selected .form-check-label::after {
+    /* inner dot */
+    content: '';
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translate(3px, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #06b6a4;
+    box-shadow: 0 2px 6px rgba(6,182,164,0.18);
+}
+
+/* Fallback styling when JS marks parent .form-check as selected */
+.quiz-choice-group .form-check.is-selected .form-check-label {
+    background: linear-gradient(180deg,#e6fbf9,#d8f7f2);
+    border-color: rgba(0,150,136,0.25);
+    box-shadow: 0 8px 28px rgba(0,150,136,0.08);
+}
+
+.quiz-choice-group .form-check.is-selected .form-check-label::before {
+    background: radial-gradient(circle at center, #06b6a4 40%, transparent 41%);
+    border-color: rgba(6,182,164,0.95);
+}
+
+/* Focus state for keyboard users */
+.quiz-choice-group .form-check-label:focus,
+.quiz-choice-group .form-check-label:focus-visible {
+    outline: 3px solid rgba(6,182,164,0.12);
+    outline-offset: 4px;
+}
+
+.quiz-choice-group .form-check-label .choice-text {
+    display: block;
+}
+
+/* Improve touch target */
+.quiz-choice-group .form-check-label,
+.quiz-choice-group .form-check {
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+}

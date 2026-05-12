@@ -1,0 +1,169 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Feedback{% endblock %}
+{% block back_title %}Session feedback{% endblock %}
+{% block back_subtitle %}Moderate therapy ratings, spotlight low scores, and review patient reflections from the same BackOffice theme.{% endblock %}
+
+{% block body %}
+    {% set highlightFeedback = selectedFeedback %}
+
+    <section class="backoffice-page">
+        <div class="bo-metrics">
+            <article class="bo-metric-card">
+                <span class="bo-metric-label">All Reviews</span>
+                <strong>{{ stats.total }}</strong>
+            </article>
+            <article class="bo-metric-card">
+                <span class="bo-metric-label">Low Ratings</span>
+                <strong>{{ stats.low }}</strong>
+            </article>
+            <article class="bo-metric-card">
+                <span class="bo-metric-label">High Ratings</span>
+                <strong>{{ stats.high }}</strong>
+            </article>
+            <article class="bo-metric-card">
+                <span class="bo-metric-label">Average</span>
+                <strong>{{ avgRating is not null ? avgRating : '0.0' }}</strong>
+            </article>
+        </div>
+
+        <div class="bo-main-grid">
+            <section class="bo-panel bo-panel-large">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Search and moderation</p>
+                        <h2>Feedback management</h2>
+                    </div>
+                </div>
+
+                <form method="get" class="bo-filter-form" action="{{ path('back_feedback_index') }}">
+                    <div class="bo-search-row">
+                        <input type="text" name="search" value="{{ search }}" class="bo-search-input" placeholder="Search patient, therapist, or comment">
+                    </div>
+                    <div class="bo-filter-grid bo-filter-grid-compact">
+                        <div class="bo-field">
+                            <label for="feedback-min-rating">Min rating</label>
+                            <select id="feedback-min-rating" name="min_rating">
+                                <option value="">Any</option>
+                                {% for rating in 1..5 %}
+                                    <option value="{{ rating }}" {{ minRating == rating ~ '' ? 'selected' : '' }}>{{ rating }} stars</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="bo-field">
+                            <label for="feedback-max-rating">Max rating</label>
+                            <select id="feedback-max-rating" name="max_rating">
+                                <option value="">Any</option>
+                                {% for rating in 1..5 %}
+                                    <option value="{{ rating }}" {{ maxRating == rating ~ '' ? 'selected' : '' }}>{{ rating }} stars</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bo-filter-actions">
+                        <button type="submit" class="btn-primary">Apply</button>
+                        <a href="{{ path('back_feedback_index') }}" class="btn-secondary">Reset</a>
+                    </div>
+                </form>
+
+                <div class="bo-table-wrap">
+                    <table class="bo-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Session</th>
+                                <th>Patient</th>
+                                <th>Therapist</th>
+                                <th>Rating</th>
+                                <th>Comment</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for feedback in feedbacks %}
+                                <tr class="{{ (feedback.rating ?? 0) <= 2 and feedback.rating is not null ? 'row-flagged' : '' }}">
+                                    <td>#{{ feedback.id }}</td>
+                                    <td><a href="{{ path('back_session_index', {focus: feedback.session.id}) }}" class="session-link">#{{ feedback.session.id }}</a></td>
+                                    <td>{{ feedback.session.patient ? feedback.session.patient.name : 'Unknown' }}</td>
+                                    <td>{{ feedback.session.psychologist ? feedback.session.psychologist.name : 'Unknown' }}</td>
+                                    <td>
+                                        <div class="bo-rating-cell">
+                                            <div class="feedback-stars-row">
+                                                {% for star in 1..5 %}
+                                                    <span class="rating-star-symbol {{ star <= (feedback.rating ?? 0) ? 'is-filled' : '' }}">&#9733;</span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ feedback.comment ? (feedback.comment|length > 100 ? feedback.comment|slice(0, 100) ~ '...' : feedback.comment) : 'No comment' }}</td>
+                                    <td>{{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y | H:i') : 'Not set' }}</td>
+                                    <td class="bo-table-actions">
+                                        <a href="{{ path('back_feedback_index', {
+                                            search: search,
+                                            min_rating: minRating,
+                                            max_rating: maxRating,
+                                            focus: feedback.id
+                                        }) }}" class="table-pill">Preview</a>
+                                        <form method="post" action="{{ path('back_feedback_delete', {id: feedback.id}) }}" onsubmit="return confirm('Delete this feedback?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('back_delete_feedback_' ~ feedback.id) }}">
+                                            <button type="submit" class="table-pill table-pill-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" class="empty-row">No feedback matched those filters.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <aside class="bo-panel bo-preview-panel">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Spotlight</p>
+                        <h2>Feedback preview</h2>
+                    </div>
+                </div>
+
+                {% if highlightFeedback %}
+                    <div class="bo-preview-card">
+                        <div class="bo-preview-cover bo-preview-cover-feedback"></div>
+                        <div class="bo-preview-meta">
+                            <span>Feedback #{{ highlightFeedback.id }}</span>
+                            <span>{{ highlightFeedback.feedbackDate ? highlightFeedback.feedbackDate|date('d M Y | H:i') : 'Not set' }}</span>
+                        </div>
+                        <h3>{{ highlightFeedback.session.patient ? highlightFeedback.session.patient.name : 'Unknown patient' }}</h3>
+                        <div class="feedback-stars-row">
+                            {% for star in 1..5 %}
+                                <span class="rating-star-symbol {{ star <= (highlightFeedback.rating ?? 0) ? 'is-filled' : '' }}">&#9733;</span>
+                            {% endfor %}
+                        </div>
+                        <p>{{ highlightFeedback.comment ?: 'No written feedback was provided.' }}</p>
+
+                        <dl class="bo-preview-list">
+                            <div>
+                                <dt>Therapist</dt>
+                                <dd>{{ highlightFeedback.session.psychologist ? highlightFeedback.session.psychologist.name : 'Unknown' }}</dd>
+                            </div>
+                            <div>
+                                <dt>Session</dt>
+                                <dd>#{{ highlightFeedback.session.id }}</dd>
+                            </div>
+                            <div>
+                                <dt>Status</dt>
+                                <dd>{{ highlightFeedback.session.sessionStatus }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                {% else %}
+                    <div class="bo-empty-copy">No feedback matches the current filters.</div>
+                {% endif %}
+            </aside>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,35 @@
+<div class="surface-card question-card" data-collection-item>
+    <div class="question-card-head">
+        <h3 class="section-title">Question __name__label__</h3>
+        <button class="btn-secondary btn-xs" type="button" data-collection-remove>Remove</button>
+    </div>
+    <div class="form-errors" data-duplicate-options-error style="display: none; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;"></div>
+    <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-bottom: 12px;">{{ form_errors(questionForm) }}</div>
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            {{ form_label(questionForm.question) }}
+            {{ form_widget(questionForm.question) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.question) }}</div>
+        </div>
+        <div class="form-field">
+            {{ form_label(questionForm.optionA) }}
+            {{ form_widget(questionForm.optionA, { attr: {'data-option-field': 'true'} }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionA) }}</div>
+        </div>
+        <div class="form-field">
+            {{ form_label(questionForm.optionB) }}
+            {{ form_widget(questionForm.optionB, { attr: {'data-option-field': 'true'} }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionB) }}</div>
+        </div>
+        <div class="form-field">
+            {{ form_label(questionForm.optionC) }}
+            {{ form_widget(questionForm.optionC, { attr: {'data-option-field': 'true'} }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionC) }}</div>
+        </div>
+        <div class="form-field">
+            {{ form_label(questionForm.optionD) }}
+            {{ form_widget(questionForm.optionD, { attr: {'data-option-field': 'true'} }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(questionForm.optionD) }}</div>
+        </div>
+    </div>
+</div>

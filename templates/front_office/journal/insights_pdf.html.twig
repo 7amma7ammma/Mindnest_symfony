@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Journal Insights PDF</title>
+    <style>
+        @page {
+            margin: 34px 30px 42px;
+        }
+
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            color: #1f2937;
+            font-size: 12px;
+            line-height: 1.6;
+            margin: 0;
+            background: #f4f7fb;
+        }
+
+        .page-shell {
+            background: #ffffff;
+            border: 1px solid #d8e1ec;
+            border-radius: 22px;
+            overflow: hidden;
+        }
+
+        .hero {
+            padding: 28px 30px 22px;
+            background: linear-gradient(135deg, #10243f 0%, #1e3a5f 55%, #d16b4d 100%);
+            color: #f8fafc;
+        }
+
+        .eyebrow {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.6px;
+            opacity: 0.82;
+            margin-bottom: 8px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: 29px;
+            line-height: 1.15;
+            font-weight: 700;
+        }
+
+        .hero-copy {
+            margin-top: 10px;
+            max-width: 430px;
+            font-size: 12px;
+            color: #d9e6f5;
+        }
+
+        .hero-grid {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .hero-grid td {
+            width: 50%;
+            vertical-align: top;
+        }
+
+        .hero-card {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-right: 10px;
+        }
+
+        .hero-card.last {
+            margin-right: 0;
+            margin-left: 10px;
+        }
+
+        .label {
+            display: block;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+        }
+
+        .value {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .content {
+            padding: 24px 26px 28px;
+        }
+
+        .summary-grid {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 12px 12px;
+            margin: 0 0 8px -12px;
+        }
+
+        .summary-grid td {
+            width: 50%;
+            vertical-align: top;
+        }
+
+        .stat-card {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            min-height: 92px;
+        }
+
+        .stat-card.highlight {
+            background: linear-gradient(135deg, #fff3e8 0%, #fef7f2 100%);
+            border-color: #f3c4aa;
+        }
+
+        .stat-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            line-height: 1.05;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .stat-note {
+            color: #475569;
+            font-size: 11px;
+        }
+
+        .section {
+            margin-top: 20px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #132238;
+            margin: 0 0 12px;
+            padding-left: 12px;
+            border-left: 4px solid #d16b4d;
+        }
+
+        .panel {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px 18px;
+        }
+
+        .panel.soft {
+            background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+            border-color: #cddcf4;
+        }
+
+        .panel.warm {
+            background: linear-gradient(135deg, #fff7ed 0%, #fffaf6 100%);
+            border-color: #f3c4aa;
+        }
+
+        .panel + .panel {
+            margin-top: 10px;
+        }
+
+        .panel-heading {
+            margin: 0 0 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .panel p {
+            margin: 0;
+            color: #334155;
+        }
+
+        .chips {
+            margin-top: 4px;
+        }
+
+        .chip {
+            display: inline-block;
+            margin: 6px 8px 0 0;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #e0ecff;
+            color: #1d4f91;
+        }
+
+        .chip.warm {
+            background: #ffe7d7;
+            color: #9a3412;
+        }
+
+        .quote-box {
+            background: #fcfdff;
+            border: 1px solid #dbe5f0;
+            border-left: 5px solid #1e3a5f;
+            border-radius: 14px;
+            padding: 18px 18px 18px 20px;
+            white-space: pre-wrap;
+            color: #1e293b;
+        }
+
+        .analysis-box {
+            white-space: pre-wrap;
+            color: #334155;
+        }
+
+        .list {
+            margin: 0;
+            padding-left: 18px;
+            color: #334155;
+        }
+
+        .list li {
+            margin: 0 0 7px;
+        }
+
+        .footer {
+            margin-top: 24px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: #132238;
+            color: #d8e4f0;
+            font-size: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-shell">
+        <div class="hero">
+            <div class="eyebrow">MindNest Emotional Reflection</div>
+            <h1>Personalized Journal Insights</h1>
+            <div class="hero-copy">
+                A polished snapshot of your emotional state, thought patterns, and next-step guidance based on this journal entry.
+            </div>
+
+            <table class="hero-grid">
+                <tr>
+                    <td>
+                        <div class="hero-card">
+                            <span class="label">Prepared For</span>
+                            <span class="value">{{ recipientName }}</span>
+                            <span class="label" style="margin-top: 10px;">Generated</span>
+                            <span>{{ generatedAt|date('d M Y \\a\\t H:i') }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="hero-card last">
+                            <span class="label">Journal Title</span>
+                            <span class="value" style="font-size: 16px;">{{ journal.title ?: 'Untitled Entry' }}</span>
+                            <span class="label" style="margin-top: 10px;">Focus</span>
+                            <span>{{ analysis.insights ?: 'Mood reflection and wellbeing guidance' }}</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="content">
+            <table class="summary-grid">
+                <tr>
+                    <td>
+                        <div class="stat-card">
+                            <div class="stat-title">Primary Mood</div>
+                            <div class="stat-value">{{ analysis.mood ?: 'Unspecified' }}</div>
+                            <div class="stat-note">The dominant emotional tone detected in your writing.</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="stat-card highlight">
+                            <div class="stat-title">Happiness Score</div>
+                            <div class="stat-value">{{ analysis.happiness ?: '0' }}/10</div>
+                            <div class="stat-note">A lightweight wellbeing indicator derived from the journal analysis.</div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+
+            {% if analysis.emotions is not empty %}
+                <div class="section">
+                    <h2 class="section-title">Emotional Palette</h2>
+                    <div class="panel soft">
+                        <div class="chips">
+                            {% for emotion in analysis.emotions %}
+                                <span class="chip">{{ emotion }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="section">
+                <h2 class="section-title">Core Interpretation</h2>
+                <div class="panel soft">
+                    {% if analysis.insights %}
+                        <div class="panel-heading">Key Insight</div>
+                        <p>{{ analysis.insights }}</p>
+                    {% endif %}
+                </div>
+                {% if analysis.recommendation %}
+                    <div class="panel warm">
+                        <div class="panel-heading">Recommended Next Step</div>
+                        <p>{{ analysis.recommendation }}</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Journal Entry</h2>
+                <div class="quote-box">{{ journal.content ?: 'No journal content available.' }}</div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Detailed Analysis</h2>
+                <div class="panel">
+                    <div class="analysis-box">{{ analysis.report ?: 'No detailed analysis was generated.' }}</div>
+                </div>
+            </div>
+
+            {% if analysis.triggers is not empty %}
+                <div class="section">
+                    <h2 class="section-title">Possible Triggers</h2>
+                    <div class="panel warm">
+                        <ul class="list">
+                            {% for trigger in analysis.triggers %}
+                                <li>{{ trigger }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="footer">
+                Generated automatically by MindNest from your journal mood analysis. Use this reflection as supportive guidance, not as a clinical diagnosis.
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,209 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Edit Journal Entry | MindNest{% endblock %}
+
+{% block body %}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">Edit journal entry</h1>
+            <p class="section-subtitle">Update "{{ journal.title }}" and keep the rest of your workspace in sync.</p>
+        </div>
+        <div>
+            <a class="btn-secondary" href="{{ path('front_journal_community') }}">Open community chat</a>
+        </div>
+    </section>
+
+    <section class="surface-card module-card-stack">
+        {% include 'front_office/journal/_form.html.twig' with {form: form, submit_label: 'Save changes'} %}
+
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+            <h3 style="margin-bottom: 15px; color: #333;">Mood Analysis</h3>
+            <button type="button" id="analyze-mood-btn" class="btn-primary" style="margin-bottom: 15px;">
+                <span id="btn-text">Analyze mood with AI</span>
+                <span id="btn-loader" style="display: none;">Analyzing...</span>
+            </button>
+
+            <div id="mood-analysis-result" style="display: none; background: #f8f9fa; border-left: 4px solid #2196F3; padding: 15px; border-radius: 4px;">
+                <div id="analysis-content" style="color: #333; line-height: 1.6; white-space: pre-wrap; font-size: 0.95em;"></div>
+            </div>
+
+            <div id="mood-email-panel" style="display: none; margin-top: 16px;">
+                <button type="button" id="email-insights-btn" class="btn-secondary">
+                    <span id="email-btn-text">Email personalized PDF</span>
+                    <span id="email-btn-loader" style="display: none;">Sending...</span>
+                </button>
+                <div id="email-insights-status" style="display: none; margin-top: 10px; padding: 12px 14px; border-radius: 8px;"></div>
+            </div>
+
+            <div id="mood-analysis-error" style="display: none; background: #ffebee; border-left: 4px solid #f44336; padding: 15px; border-radius: 4px; color: #c62828;"></div>
+
+            <div id="mood-crisis-panel" style="display: none; margin-top: 16px; padding: 16px; border-radius: 10px; background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%); border: 1px solid #fdba74; color: #7c2d12;"></div>
+
+            <div id="mood-quiz-panel" style="display: none; margin-top: 16px;">
+                <h4 style="margin: 0 0 10px 0; color: #1e293b;">Suggested next quizzes</h4>
+                <p style="margin: 0 0 12px 0; color: #64748b;">Use these if you want a quick follow-up check after this journal analysis.</p>
+                <div id="mood-quiz-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+        const journalId = {{ journal.id }};
+
+        function renderSuggestedQuizzes(suggestedQuizzes) {
+            if (!Array.isArray(suggestedQuizzes) || suggestedQuizzes.length === 0) {
+                return '<p style="margin: 0; color: #64748b;">No matching support quizzes were found for this entry.</p>';
+            }
+
+            return suggestedQuizzes.map(function (quiz) {
+                return `
+                    <article style="padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 10px;">
+                        <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
+                            <div>
+                                <h5 style="margin: 0; color: #1e293b; font-size: 1rem;">${quiz.title}</h5>
+                                <p style="margin: 6px 0 0 0; color: #475569; font-size: 0.9rem;">${quiz.category}</p>
+                                <p style="margin: 8px 0 0 0; color: #475569; line-height: 1.5;">${quiz.reason}</p>
+                            </div>
+                            <a href="/frontoffice/journal-quiz/quizzes/${quiz.id}/play" class="btn-primary" style="white-space: nowrap; text-decoration: none;">Open quiz</a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function initJournalEdit() {
+            const analyzeButton = document.getElementById('analyze-mood-btn');
+            const emailButton = document.getElementById('email-insights-btn');
+            const emailButtonText = document.getElementById('email-btn-text');
+            const emailButtonLoader = document.getElementById('email-btn-loader');
+
+            if (!analyzeButton || !emailButton || analyzeButton.dataset.jsInitialized === 'true') {
+                return;
+            }
+
+            analyzeButton.dataset.jsInitialized = 'true';
+
+        analyzeButton.addEventListener('click', async function () {
+            const button = this;
+            const buttonText = document.getElementById('btn-text');
+            const buttonLoader = document.getElementById('btn-loader');
+            const resultDiv = document.getElementById('mood-analysis-result');
+            const errorDiv = document.getElementById('mood-analysis-error');
+            const analysisContent = document.getElementById('analysis-content');
+            const crisisPanel = document.getElementById('mood-crisis-panel');
+            const quizPanel = document.getElementById('mood-quiz-panel');
+            const quizList = document.getElementById('mood-quiz-list');
+            const emailPanel = document.getElementById('mood-email-panel');
+            const emailStatus = document.getElementById('email-insights-status');
+
+            resultDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+            crisisPanel.style.display = 'none';
+            quizPanel.style.display = 'none';
+            quizList.innerHTML = '';
+            emailPanel.style.display = 'none';
+            emailStatus.style.display = 'none';
+            emailStatus.textContent = '';
+
+            button.disabled = true;
+            buttonText.style.display = 'none';
+            buttonLoader.style.display = 'inline';
+
+            try {
+                const response = await fetch(`/frontoffice/journal-quiz/journals/${journalId}/analyze-mood`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ sendInsightsEmail: false })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    analysisContent.textContent = data.analysis;
+                    resultDiv.style.display = 'block';
+
+                    if (data.crisis && data.crisis.flagged) {
+                        const crisisResources = Array.isArray(data.crisis.resources)
+                            ? `<ul style="margin: 10px 0 0 18px; padding: 0;">${data.crisis.resources.map((resource) => `<li style="margin: 4px 0;">${resource}</li>`).join('')}</ul>`
+                            : '';
+
+                        crisisPanel.innerHTML = `
+                            <strong style="display: block; margin-bottom: 8px;">Immediate support</strong>
+                            <div>${data.crisis.message}</div>
+                            ${crisisResources}
+                        `;
+                        crisisPanel.style.display = 'block';
+                    }
+
+                    quizList.innerHTML = renderSuggestedQuizzes(data.suggestedQuizzes);
+                    quizPanel.style.display = 'block';
+                    emailPanel.style.display = 'block';
+
+                    if (data.emailInsights && data.emailInsights.requested && data.emailInsights.sent) {
+                        emailStatus.style.display = 'block';
+                        emailStatus.style.background = '#ecfdf5';
+                        emailStatus.style.color = '#047857';
+                    }
+                } else {
+                    errorDiv.textContent = 'Error: ' + (data.error || 'Unknown error occurred');
+                    errorDiv.style.display = 'block';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Error: ' + error.message;
+                errorDiv.style.display = 'block';
+            } finally {
+                button.disabled = false;
+                buttonText.style.display = 'inline';
+                buttonLoader.style.display = 'none';
+            }
+        });
+
+        emailButton.addEventListener('click', async function () {
+            const button = this;
+            const status = document.getElementById('email-insights-status');
+
+            button.disabled = true;
+            emailButtonText.style.display = 'none';
+            emailButtonLoader.style.display = 'inline';
+            status.style.display = 'none';
+            status.textContent = '';
+
+            try {
+                const response = await fetch(`/frontoffice/journal-quiz/journals/${journalId}/email-insights`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    status.style.display = 'none';
+                    status.textContent = '';
+                    return;
+                }
+
+                status.style.display = 'block';
+                status.style.background = '#ecfdf5';
+                status.style.color = '#047857';
+                status.textContent = data.message || 'PDF insights email sent.';
+            } catch (error) {
+                status.style.display = 'none';
+                status.textContent = '';
+            } finally {
+                button.disabled = false;
+                emailButtonText.style.display = 'inline';
+                emailButtonLoader.style.display = 'none';
+            }
+        });
+        }
+
+        initJournalEdit();
+        document.addEventListener('turbo:load', initJournalEdit);
+        }());
+    </script>
+{% endblock %}

@@ -1,0 +1,499 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Journal | MindNest{% endblock %}
+
+{% block body %}
+    <section class="filters-panel">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Journal</h1>
+                <p class="section-subtitle">Search and sort your journal work inside the main MindNest workspace.</p>
+            </div>
+            {% if not isTherapist %}
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a class="btn-secondary" href="{{ path('front_journal_community') }}">Community chat</a>
+                    <a class="btn-primary" href="{{ path('front_journal_new') }}">New entry</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <form
+            class="filter-toolbar"
+            id="journal-filter-form"
+            method="get"
+            action="{{ path('front_journal_index') }}"
+            data-ajax-search
+            data-ajax-search-target="#journal-results"
+        >
+            <div class="field-group">
+                <label for="journal-search">Search</label>
+                <input id="journal-search" type="text" name="search" value="{{ searchTerm }}" placeholder="Search title or content">
+            </div>
+
+            <div class="field-group">
+                <label for="journal-sort">Sort</label>
+                <select id="journal-sort" name="sort">
+                    <option value="newest" {{ selectedSort == 'newest' ? 'selected' : '' }}>Newest first</option>
+                    <option value="oldest" {{ selectedSort == 'oldest' ? 'selected' : '' }}>Oldest first</option>
+                    <option value="az" {{ selectedSort == 'az' ? 'selected' : '' }}>A to Z</option>
+                    <option value="za" {{ selectedSort == 'za' ? 'selected' : '' }}>Z to A</option>
+                </select>
+            </div>
+        </form>
+    </section>
+
+    {% if not isTherapist %}
+        <section class="surface-card" style="padding: 22px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; font-size: 1.05rem; color: #1e293b;">Advanced AI Features</h3>
+                    <p style="margin: 8px 0 0 0; color: #64748b;">Use your recent journal entries to generate reflection prompts and emotional trend summaries.</p>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="journal-ai-prompts-btn" class="btn-secondary">Generate prompts</button>
+                    <button type="button" id="journal-ai-trends-btn" class="btn-primary">Analyze trends</button>
+                    <button type="button" id="journal-predict-btn" class="btn-secondary">Predict mood</button>
+                </div>
+            </div>
+
+            <div id="journal-ai-status" style="display: none; margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; color: #475569;"></div>
+            <div id="journal-ai-results" style="display: none; margin-top: 18px;"></div>
+        </section>
+    {% endif %}
+
+    {% if moodBreakdown is not empty %}
+        <section class="surface-card mini-stats-row" style="padding: 24px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+            <h3 style="width: 100%; margin: 0 0 12px 0; font-size: 0.95em; font-weight: 600; color: #333;">Mood Distribution</h3>
+            {% for item in moodBreakdown %}
+                <span class="stat-chip" style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #f5f5f5; border-radius: 6px; font-size: 0.9em;">
+                    <span style="font-weight: 500;">{{ item.mood }}</span>
+                    <span style="background: #ddd; color: #333; padding: 2px 8px; border-radius: 3px; font-weight: 600;">{{ item.total }}</span>
+                </span>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {# Calendar Section #}
+    <section class="surface-card" style="padding: 16px; margin-bottom: 20px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 0.85em; font-weight: 600; color: #333;">Journal Calendar</h3>
+        
+        <div style="background: #f8fafc; border-radius: 8px; padding: 12px; max-width: 600px;">
+            {# Calendar Header #}
+            <div style="margin-bottom: 12px;">
+                <h4 style="margin: 0; text-align: center; font-size: 0.95em; color: #1e293b; font-weight: 600;">
+                    {{ currentDate|date('F Y') }}
+                </h4>
+            </div>
+
+            {# Days of week #}
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px;">
+                {% for dayName in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}
+                    <div style="text-align: center; font-weight: 600; color: #64748b; padding: 4px; font-size: 0.75em;">
+                        {{ dayName }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            {# Calendar dates #}
+            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;">
+                {% set daysInMonth = currentDate|date('t')|number_format(0, '.', '') %}
+                {% set firstDayOfMonth = currentDate.modify('first day of this month')|date('w')|number_format(0, '.', '') %}
+
+                {# Empty cells before first day #}
+                {% for i in 0..(firstDayOfMonth - 1) %}
+                    <div style="aspect-ratio: 1/1;"></div>
+                {% endfor %}
+
+                {# Calendar days #}
+                {% for day in 1..daysInMonth %}
+                    {% set dateStr = currentDate.modify('first day of this month').modify('+' ~ (day - 1) ~ ' days')|date('Y-m-d') %}
+                    {% set hasEntry = dateStr in journalDates %}
+                    
+                    <div style="
+                        aspect-ratio: 1/1;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 6px;
+                        font-weight: 600;
+                        font-size: 0.8em;
+                        color: #334155;
+                        position: relative;
+                        background: white;
+                    ">
+                        <span style="position: relative; z-index: 2;">{{ day }}</span>
+                        {% if hasEntry %}
+                            <svg style="position: absolute; width: 100%; height: 100%; top: 0; left: 0;" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                <circle cx="50" cy="50" r="45" fill="none" stroke="#ef4444" stroke-width="2.5" />
+                            </svg>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="feed-section">
+        {% include 'front_office/journal/_results.html.twig' with { journals: journals, isTherapist: isTherapist } only %}
+    </section>
+
+    <script>
+        (function () {
+            function initJournalIndex() {
+                const page = document.querySelector('.feed-section');
+                if (!page || page.dataset.journalIndexInitialized === 'true') {
+                    return;
+                }
+
+                page.dataset.journalIndexInitialized = 'true';
+            const searchInput = document.getElementById('journal-search');
+            const sortSelect = document.getElementById('journal-sort');
+            const aiStatus = document.getElementById('journal-ai-status');
+            const aiResults = document.getElementById('journal-ai-results');
+            const aiPromptsButton = document.getElementById('journal-ai-prompts-btn');
+            const aiTrendsButton = document.getElementById('journal-ai-trends-btn');
+            const predictButton = document.getElementById('journal-predict-btn');
+
+            function showAiStatus(message, tone) {
+                aiStatus.style.display = 'block';
+                aiStatus.textContent = message;
+                aiStatus.style.background = tone === 'error' ? '#fef2f2' : '#f8fafc';
+                aiStatus.style.color = tone === 'error' ? '#b91c1c' : '#475569';
+            }
+
+            function renderAiPrompts(payload) {
+                const prompts = Array.isArray(payload.prompts) ? payload.prompts : [];
+                aiResults.style.display = 'block';
+                aiResults.innerHTML = `
+                    <section style="padding: 18px; border-radius: 14px; background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%); border: 1px solid #c7d2fe;">
+                        <h4 style="margin: 0 0 8px 0; color: #312e81;">${payload.theme || 'Reflection prompts'}</h4>
+                        <p style="margin: 0 0 14px 0; color: #475569;">${payload.encouragement || 'Use these prompts to explore your recent emotional patterns.'}</p>
+                        <div style="display: grid; gap: 12px;">
+                            ${prompts.map(function (item) {
+                                return `
+                                    <article style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #e2e8f0;">
+                                        <div style="font-weight: 700; color: #1e293b;">${item.prompt || ''}</div>
+                                        <div style="margin-top: 8px; color: #64748b; font-size: 0.9em;">Focus: ${item.focus || 'Self-reflection'} · Difficulty: ${item.difficulty || 'medium'}</div>
+                                    </article>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+
+            function renderAiTrends(payload) {
+                const triggers = payload.commonTriggers || {};
+                const patterns = payload.topPatterns || {};
+                const recommendations = Array.isArray(payload.trend && payload.trend.recommendations) ? payload.trend.recommendations : [];
+
+                aiResults.style.display = 'block';
+                aiResults.innerHTML = `
+                    <section style="padding: 18px; border-radius: 14px; background: linear-gradient(135deg, #fff7ed 0%, #f8fafc 100%); border: 1px solid #fdba74;">
+                        <h4 style="margin: 0 0 8px 0; color: #9a3412;">Emotional trend summary</h4>
+                        <p style="margin: 0 0 14px 0; color: #7c2d12;">${payload.trend && payload.trend.summary ? payload.trend.summary : 'No trend summary available.'}</p>
+                        <div style="display: grid; gap: 12px;">
+                            <div style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #fed7aa;">
+                                <strong style="color: #1e293b;">Dominant mood:</strong> ${payload.dominantMood || 'Unknown'}
+                            </div>
+                            <div style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #fed7aa;">
+                                <strong style="color: #1e293b;">Trend:</strong> ${payload.trend && payload.trend.trend ? payload.trend.trend : 'Unknown'}
+                            </div>
+                            <div style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #fed7aa;">
+                                <strong style="color: #1e293b;">Common triggers:</strong> ${Object.keys(triggers).length ? Object.entries(triggers).map(([name, count]) => `${name} (${count})`).join(', ') : 'None detected'}
+                            </div>
+                            <div style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #fed7aa;">
+                                <strong style="color: #1e293b;">Patterns:</strong> ${Object.keys(patterns).length ? Object.entries(patterns).map(([name, count]) => `${name} (${count})`).join(', ') : 'None detected'}
+                            </div>
+                            <div style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #fed7aa;">
+                                <strong style="color: #1e293b;">Recommendations:</strong> ${recommendations.length ? recommendations.join(' | ') : 'No recommendations available'}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            }
+
+            function renderPredictions(payload) {
+                const predictions = Array.isArray(payload.predictions) ? payload.predictions : [];
+                const insights = Array.isArray(payload.insights) ? payload.insights : [];
+
+                aiResults.style.display = 'block';
+                aiResults.innerHTML = `
+                    <section style="padding: 18px; border-radius: 14px; background: linear-gradient(135deg, #eefbf3 0%, #f8fafc 100%); border: 1px solid #86efac;">
+                        <h4 style="margin: 0 0 8px 0; color: #166534;">Predictive mood outlook</h4>
+                        <p style="margin: 0 0 14px 0; color: #475569;">A short forecast built from your recent journal history.</p>
+                        ${insights.length ? insights.map(function (insight) {
+                            return `
+                                <div style="margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: white; border: 1px solid #dcfce7;">
+                                    <div style="font-weight: 700; color: #1e293b;">${insight.message || ''}</div>
+                                    <div style="margin-top: 6px; color: #64748b; font-size: 0.92em;">${insight.suggestion || ''}</div>
+                                </div>
+                            `;
+                        }).join('') : ''}
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                            ${predictions.filter(function (prediction) { return prediction.confidence > 0; }).map(function (prediction) {
+                                return `
+                                    <article style="padding: 14px; border-radius: 12px; background: white; border: 1px solid #dcfce7;">
+                                        <div style="font-size: 0.82em; color: #64748b; margin-bottom: 6px;">${prediction.date} · ${prediction.dayOfWeek}</div>
+                                        <div style="font-size: 1.02em; font-weight: 700; color: #1f2937; text-transform: capitalize;">${prediction.predictedMood}</div>
+                                        <div style="margin-top: 6px; color: #475569; font-size: 0.9em;">Confidence: ${prediction.confidence}%</div>
+                                    </article>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+
+            async function runAiFeature(url, renderer) {
+                aiResults.style.display = 'none';
+                aiResults.innerHTML = '';
+                showAiStatus('Loading AI analysis...', 'info');
+
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+                    const payload = await response.json();
+
+                    if (!response.ok || !payload.success) {
+                        showAiStatus(payload.error || 'Could not complete the AI request.', 'error');
+                        return;
+                    }
+
+                    aiStatus.style.display = 'none';
+                    renderer(payload.data || {});
+                } catch (error) {
+                    showAiStatus(error.message || 'Could not complete the AI request.', 'error');
+                }
+            }
+
+            if (aiPromptsButton) {
+                aiPromptsButton.addEventListener('click', function () {
+                    runAiFeature('{{ path('front_journal_ai_prompts') }}', renderAiPrompts);
+                });
+            }
+
+            if (aiTrendsButton) {
+                aiTrendsButton.addEventListener('click', function () {
+                    runAiFeature('{{ path('front_journal_ai_trends') }}', renderAiTrends);
+                });
+            }
+
+            if (predictButton) {
+                predictButton.addEventListener('click', function () {
+                    runAiFeature('{{ path('front_journal_predictive_analysis') }}', renderPredictions);
+                });
+            }
+
+            document.addEventListener('click', async function (event) {
+                if (!event.target.classList.contains('analyze-mood-btn')) {
+                    return;
+                }
+
+                const button = event.target;
+                const journalId = button.dataset.journalId;
+                const originalText = button.textContent;
+
+                button.disabled = true;
+                button.textContent = 'Analyzing...';
+
+                try {
+                    const response = await fetch(`/frontoffice/journal-quiz/journals/${journalId}/analyze-mood`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ sendInsightsEmail: false })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        showMoodAnalysisModal(data);
+                    } else {
+                        alert('Error: ' + (data.error || 'Unknown error'));
+                    }
+                } catch (error) {
+                    alert('Error: ' + error.message);
+                } finally {
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            });
+            }
+
+            function buildSuggestedQuizMarkup(suggestedQuizzes) {
+            if (!Array.isArray(suggestedQuizzes) || suggestedQuizzes.length === 0) {
+                return '<p style="margin: 10px 0 0 0; color: #64748b;">No matching support quizzes were found for this entry.</p>';
+            }
+
+            return suggestedQuizzes.map(function (quiz) {
+                return `
+                    <article style="padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-top: 10px;">
+                        <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
+                            <div>
+                                <h4 style="margin: 0; color: #1e293b; font-size: 1rem;">${quiz.title}</h4>
+                                <p style="margin: 6px 0 0 0; color: #475569; font-size: 0.9rem;">${quiz.category}</p>
+                                <p style="margin: 8px 0 0 0; color: #475569; line-height: 1.5;">${quiz.reason}</p>
+                            </div>
+                            <a href="/frontoffice/journal-quiz/quizzes/${quiz.id}/play" class="btn-primary" style="white-space: nowrap; text-decoration: none;">Open quiz</a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+            function buildCrisisMarkup(crisis) {
+            if (!crisis || !crisis.flagged) {
+                return '';
+            }
+
+            const resources = Array.isArray(crisis.resources) ? crisis.resources.map(function (resource) {
+                return `<li style="margin: 4px 0;">${resource}</li>`;
+            }).join('') : '';
+
+            return `
+                <section style="margin-top: 18px; padding: 18px; border-radius: 12px; background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%); border: 1px solid #fdba74;">
+                    <h3 style="margin: 0; color: #9a3412; font-size: 1rem;">Immediate support</h3>
+                    <p style="margin: 10px 0 0 0; color: #7c2d12; line-height: 1.6;">${crisis.message}</p>
+                    <ul style="margin: 10px 0 0 18px; color: #7c2d12; padding: 0;">
+                        ${resources}
+                    </ul>
+                </section>
+            `;
+        }
+
+            async function sendInsightsEmail(journalId, statusNode, buttonNode) {
+            if (buttonNode) {
+                buttonNode.disabled = true;
+                buttonNode.textContent = 'Sending...';
+            }
+
+            statusNode.style.display = 'none';
+            statusNode.textContent = '';
+
+            try {
+                const response = await fetch(`/frontoffice/journal-quiz/journals/${journalId}/email-insights`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok || !payload.success) {
+                    statusNode.style.display = 'none';
+                    statusNode.textContent = '';
+                    return;
+                }
+
+                statusNode.style.display = 'block';
+                statusNode.style.background = '#ecfdf5';
+                statusNode.style.color = '#047857';
+                statusNode.textContent = payload.message || 'PDF insights email sent.';
+            } catch (error) {
+                statusNode.style.display = 'none';
+                statusNode.textContent = '';
+            } finally {
+                if (buttonNode) {
+                    buttonNode.disabled = false;
+                    buttonNode.textContent = 'Email PDF insights';
+                }
+            }
+        }
+
+            function showMoodAnalysisModal(payload) {
+            const existingModal = document.getElementById('mood-analysis-modal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            const modal = document.createElement('div');
+            modal.id = 'mood-analysis-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(15, 23, 42, 0.58);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                padding: 20px;
+            `;
+
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 18px;
+                max-width: 760px;
+                width: 100%;
+                max-height: 86vh;
+                overflow-y: auto;
+                box-shadow: 0 18px 60px rgba(15, 23, 42, 0.35);
+            `;
+
+            modalContent.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+                    <div>
+                        <h2 style="margin: 0; color: #1f2937;">Mood analysis</h2>
+                        <p style="margin: 6px 0 0 0; color: #64748b;">Review the emotional readout, then jump into a recommended quiz if it fits.</p>
+                    </div>
+                    <button id="close-modal" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #94a3b8;">x</button>
+                </div>
+                <section style="background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%); padding: 20px; border-radius: 12px; border-left: 4px solid #667eea; white-space: pre-wrap; line-height: 1.8; color: #334155; font-family: 'Segoe UI', sans-serif;">
+                    ${payload.analysis}
+                </section>
+                ${buildCrisisMarkup(payload.crisis)}
+                <section style="margin-top: 20px;">
+                    <h3 style="margin: 0; color: #1e293b; font-size: 1rem;">Suggested next quizzes</h3>
+                    <p style="margin: 8px 0 0 0; color: #64748b;">If this journal entry feels heavy, these quizzes can help you check in more deeply.</p>
+                    ${buildSuggestedQuizMarkup(payload.suggestedQuizzes)}
+                </section>
+                <section style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+                    <button id="email-insights-modal-btn" class="btn-secondary" style="align-self: flex-start;">Email PDF insights</button>
+                    <div id="email-insights-modal-status" style="display: none; padding: 12px 14px; border-radius: 8px;"></div>
+                </section>
+            `;
+
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+
+            document.getElementById('close-modal').addEventListener('click', function () {
+                modal.remove();
+            });
+
+            modal.addEventListener('click', function (event) {
+                if (event.target === modal) {
+                    modal.remove();
+                }
+            });
+
+            const emailButton = document.getElementById('email-insights-modal-btn');
+            const emailStatus = document.getElementById('email-insights-modal-status');
+
+            if (payload.emailInsights && payload.emailInsights.requested && payload.emailInsights.sent) {
+                emailStatus.style.display = 'block';
+                emailStatus.style.background = '#ecfdf5';
+                emailStatus.style.color = '#047857';
+                emailStatus.textContent = payload.emailInsights.message || 'PDF insights email sent.';
+            }
+
+            emailButton.addEventListener('click', function () {
+                sendInsightsEmail(payload.journalId, emailStatus, emailButton);
+            });
+            }
+
+            initJournalIndex();
+            document.addEventListener('turbo:load', initJournalIndex);
+        }());
+    </script>
+{% endblock %}

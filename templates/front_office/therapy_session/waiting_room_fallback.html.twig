@@ -1,0 +1,129 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Waiting Room Unavailable{% endblock %}
+
+{% block body %}
+    <section class="waiting-room-fallback-shell">
+        <div class="waiting-room-fallback-card">
+            <span class="waiting-room-fallback-kicker">WorkAdventure Unavailable</span>
+            <h1>Your waiting room could not load right now</h1>
+            <p class="waiting-room-fallback-copy">
+                The WorkAdventure room you requested is temporarily unavailable.
+                We did not replace it with a different mini-game, because the intended experience here is your real WorkAdventure room.
+            </p>
+
+            <div class="waiting-room-fallback-meta">
+                <div>
+                    <span>Therapist</span>
+                    <strong>{{ session.psychologist ? session.psychologist.name : 'Your therapist' }}</strong>
+                </div>
+                <div>
+                    <span>Session time</span>
+                    <strong>{{ session.sessionDate ? session.sessionDate|date('d M Y H:i') : 'Not set' }}</strong>
+                </div>
+                <div>
+                    <span>Duration</span>
+                    <strong>{{ session.durationMinutes }} minutes</strong>
+                </div>
+            </div>
+
+            <div class="waiting-room-fallback-note">
+                <strong>What to do now</strong>
+                <p>Try opening the waiting room again in a few seconds. If the room service still fails, you can continue from the session page and join the video call there when the session starts.</p>
+            </div>
+
+            <div class="waiting-room-fallback-actions">
+                <a href="{{ path('front_waiting_room', {id: session.id}) }}" class="btn-primary">Retry Waiting Room</a>
+                <a href="{{ path('front_session_show', {id: session.id}) }}" class="btn-secondary">Back to Session</a>
+                {% if can_join_now %}
+                    <a href="{{ path('front_session_show', {id: session.id, autoJoin: 1}) }}" class="btn-soft">Join Video Call</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <style>
+    .waiting-room-fallback-shell {
+        min-height: calc(100vh - 160px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem 3rem;
+    }
+
+    .waiting-room-fallback-card {
+        width: min(760px, 100%);
+        padding: 2rem;
+        border-radius: 28px;
+        background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(244,248,252,.94));
+        border: 1px solid rgba(148, 163, 184, .24);
+        box-shadow: 0 24px 60px rgba(15, 23, 42, .14);
+    }
+
+    .waiting-room-fallback-kicker {
+        display: inline-flex;
+        padding: .4rem .8rem;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, .12);
+        color: #b45309;
+        font-weight: 700;
+        font-size: .8rem;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+    }
+
+    .waiting-room-fallback-card h1 {
+        margin: 1rem 0 .8rem;
+        color: #10243a;
+        font-size: clamp(2rem, 4vw, 3rem);
+    }
+
+    .waiting-room-fallback-copy {
+        color: #475569;
+        line-height: 1.75;
+        margin-bottom: 1.4rem;
+    }
+
+    .waiting-room-fallback-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.2rem;
+    }
+
+    .waiting-room-fallback-meta > div,
+    .waiting-room-fallback-note {
+        border-radius: 18px;
+        padding: 1rem 1.1rem;
+        background: rgba(255,255,255,.78);
+        border: 1px solid rgba(191, 219, 254, .8);
+    }
+
+    .waiting-room-fallback-meta span {
+        display: block;
+        margin-bottom: .3rem;
+        font-size: .8rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+    }
+
+    .waiting-room-fallback-meta strong,
+    .waiting-room-fallback-note strong {
+        color: #0f172a;
+    }
+
+    .waiting-room-fallback-note p {
+        margin: .6rem 0 0;
+        color: #475569;
+        line-height: 1.65;
+    }
+
+    .waiting-room-fallback-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .9rem;
+        margin-top: 1.4rem;
+    }
+    </style>
+{% endblock %}

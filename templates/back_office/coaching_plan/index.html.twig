@@ -1,0 +1,166 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Coaching Plans{% endblock %}
+{% block back_title %}Coaching Plan Control Center{% endblock %}
+{% block back_subtitle %}Manage coaching plans and the exercises inside each plan from one workspace.{% endblock %}
+
+{% block body %}
+    <section class="metric-grid">
+        <article class="metric-card">
+            <div class="metric-label">Total plans</div>
+            <div class="metric-value">{{ stats.total }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Visible now</div>
+            <div class="metric-value">{{ stats.visible }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">Exercises</div>
+            <div class="metric-value">{{ stats.exercises }}</div>
+        </article>
+        <article class="metric-card">
+            <div class="metric-label">With images</div>
+            <div class="metric-value">{{ stats.withImages }}</div>
+        </article>
+    </section>
+
+    <section class="workspace-grid">
+        <div class="back-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Coaching plan management</h2>
+                    <p class="panel-subtitle">Search plans, update details, and manage each plan's exercises inside its own clear section.</p>
+                </div>
+            </div>
+
+            <form class="toolbar-form" method="get" action="{{ path('back_coaching_plan_index') }}">
+                <div class="field field-search">
+                    <label for="back-plan-q">Search</label>
+                    <input id="back-plan-q" type="text" name="q" value="{{ filters.q }}" placeholder="Search title, goals, description, user...">
+                </div>
+
+                <div class="toolbar-actions">
+                    <button class="btn-primary" type="submit">Apply</button>
+                    <a class="btn-secondary" href="{{ path('back_coaching_plan_index') }}">Reset</a>
+                    <a class="btn-soft" href="{{ path('back_coaching_plan_generate_ai') }}">AI Generate</a>
+                    <a class="btn-primary btn-icon" href="{{ path('back_coaching_plan_new') }}" title="Create coaching plan" aria-label="Create coaching plan">+</a>
+                </div>
+            </form>
+
+            <div class="bo-plan-stack">
+                {% for plan in plans %}
+                    <article class="bo-plan-card">
+                        <div class="bo-plan-head">
+                            <div class="bo-plan-copy">
+                                <div class="bo-plan-meta">
+                                    <span class="table-pill">Plan #{{ plan.planId }}</span>
+                                    <span class="table-pill">User #{{ plan.userId }}</span>
+                                    <span class="table-pill">{{ plan.exercises|length }} exercise{{ plan.exercises|length != 1 ? 's' : '' }}</span>
+                                </div>
+                                <h3>{{ plan.title }}</h3>
+                                <p>{{ plan.goals ? plan.goals|slice(0, 120) ~ (plan.goals|length > 120 ? '...' : '') : 'No goals provided.' }}</p>
+                            </div>
+
+                            <div class="bo-plan-actions">
+                                <div class="bo-plan-admin-actions">
+                                    <a class="btn-secondary" href="{{ path('back_coaching_plan_index', {'preview': plan.planId, 'q': filters.q}) }}">Preview Plan</a>
+                                    <a class="btn-primary" href="{{ path('back_coaching_plan_edit', {'planId': plan.planId}) }}">Edit</a>
+                                    <form method="post" action="{{ path('back_coaching_plan_delete', {'planId': plan.planId}) }}" onsubmit="return confirm('Delete this coaching plan and its exercises?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete_plan_' ~ plan.planId) }}">
+                                        <button class="btn-primary" type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="nested-exercise-panel">
+                            <div class="nested-exercise-header">
+                                <div>
+                                    <strong>Exercises in {{ plan.title }}</strong>
+                                    <span class="table-meta">{{ plan.exercises|length }} exercise{{ plan.exercises|length != 1 ? 's' : '' }}</span>
+                                </div>
+                                <a class="btn-primary" href="{{ path('back_exercise_new', {'plan': plan.planId}) }}">Add Exercise</a>
+                            </div>
+
+                            {% if plan.exercises|length > 0 %}
+                                <div class="nested-exercise-grid">
+                                    {% for exercise in plan.exercises %}
+                                        <article class="nested-exercise-card">
+                                            <div class="title-stack">
+                                                <strong>{{ exercise.title }}</strong>
+                                                <span class="table-meta">{{ exercise.duration }} min | {{ exercise.difficultyLevel }}</span>
+                                            </div>
+                                            <p class="table-meta">{{ exercise.description ? exercise.description|slice(0, 120) ~ (exercise.description|length > 120 ? '...' : '') : 'No description provided.' }}</p>
+                                            <div class="bo-plan-admin-actions">
+                                                <a class="btn-secondary" href="{{ path('back_coaching_plan_index', {'preview': plan.planId, 'preview_exercise': exercise.exerciseId, 'q': filters.q}) }}">Preview Exercise</a>
+                                                <a class="btn-primary" href="{{ path('back_exercise_edit', {'exerciseId': exercise.exerciseId}) }}">Edit</a>
+                                                <form method="post" action="{{ path('back_exercise_delete', {'exerciseId': exercise.exerciseId}) }}" onsubmit="return confirm('Delete this exercise?');">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_exercise_' ~ exercise.exerciseId) }}">
+                                                    <button class="btn-primary" type="submit">Delete</button>
+                                                </form>
+                                            </div>
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="empty-block">No exercises in this plan yet.</div>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="empty-block">No coaching plans match the current filters.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="preview-card">
+            {% if selectedExercise %}
+                {% set selectedExerciseImage = exerciseImages[selectedExercise.exerciseId] ?? null %}
+                <div class="preview-media">
+                    {% if selectedExerciseImage %}
+                        <img src="{{ asset('uploads/exercises/' ~ selectedExerciseImage) }}" alt="{{ selectedExercise.title }}">
+                    {% else %}
+                        <div class="preview-placeholder">Exercise</div>
+                    {% endif %}
+                </div>
+                <div class="preview-meta">Exercise #{{ selectedExercise.exerciseId }} | Plan #{{ selectedPlan ? selectedPlan.planId : '—' }}</div>
+                <h2 class="preview-title">{{ selectedExercise.title }}</h2>
+                <div class="preview-pills">
+                    <span class="preview-pill">{{ selectedExercise.duration }} min</span>
+                    <span class="preview-pill">{{ selectedExercise.difficultyLevel }}</span>
+                </div>
+                <div class="preview-description">{{ selectedExercise.description ?: 'No description provided yet.' }}</div>
+                <div class="action-cluster">
+                    <a class="btn-primary" href="{{ path('back_exercise_edit', {'exerciseId': selectedExercise.exerciseId}) }}">Edit exercise</a>
+                    {% if selectedPlan %}
+                        <a class="btn-secondary" href="{{ path('back_coaching_plan_index', {'preview': selectedPlan.planId, 'q': filters.q}) }}">Back to plan</a>
+                    {% endif %}
+                </div>
+            {% elseif selectedPlan %}
+                <div class="preview-media">
+                    {% set selectedPlanImage = planImages[selectedPlan.planId] ?? null %}
+                    {% if selectedPlanImage %}
+                        <img src="{{ asset('uploads/plans/' ~ selectedPlanImage) }}" alt="{{ selectedPlan.title }}">
+                    {% else %}
+                        <div class="preview-placeholder">Plan</div>
+                    {% endif %}
+                </div>
+                <div class="preview-meta">Plan #{{ selectedPlan.planId }} | User #{{ selectedPlan.userId }} | {{ selectedPlan.exercises|length }} exercises</div>
+                <h2 class="preview-title">{{ selectedPlan.title }}</h2>
+                <div class="preview-pills">
+                    <span class="preview-pill">{{ selectedPlan.exercises|length }} exercises</span>
+                    <span class="preview-pill">{{ selectedPlanImage ? 'Image ready' : 'No image' }}</span>
+                </div>
+                <div class="preview-description">{{ selectedPlan.description ?: 'No description provided yet.' }}</div>
+                <div class="preview-description"><strong>Goals:</strong> {{ selectedPlan.goals ?: 'No goals provided yet.' }}</div>
+                <div class="action-cluster">
+                    <a class="btn-soft" href="{{ path('back_coaching_plan_generate_ai') }}">Generate with AI</a>
+                    <a class="btn-primary" href="{{ path('back_coaching_plan_edit', {'planId': selectedPlan.planId}) }}">Edit plan</a>
+                    <a class="btn-primary" href="{{ path('back_exercise_new', {'plan': selectedPlan.planId}) }}">Add exercise</a>
+                </div>
+            {% else %}
+                <div class="empty-block">Select a plan from the list to preview it here.</div>
+            {% endif %}
+        </aside>
+    </section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% for content in contents %}
+    <article class="feed-card">
+        <div class="feed-thumb">
+            {% if content.imageUrl %}
+                <img src="{{ content.imageUrl }}" alt="{{ content.title }}">
+            {% else %}
+                <div class="hero-feature-placeholder">{{ content.type|slice(0, 1)|upper }}</div>
+            {% endif %}
+        </div>
+
+        <div class="feed-body">
+            <div class="feed-meta">
+                <span>{{ content.type }}</span>
+                <span>{{ content.category ?: 'General' }}</span>
+                <span>{{ content.createdAt ? content.createdAt|date('d M Y') : 'Unknown date' }}</span>
+            </div>
+            <h3 class="feed-title">{{ content.title }}</h3>
+            <p class="feed-desc">{{ content.description ? content.description|slice(0, 220) ~ (content.description|length > 220 ? '...' : '') : 'No description provided yet.' }}</p>
+            <a class="feed-link" href="{{ path('front_content_show', {'id': content.id}) }}">Open detail page</a>
+        </div>
+
+        <div class="feed-side">
+            <div class="score-stack">
+                <span class="score-pill">Score <span data-score-content="{{ content.id }}">{{ content.score }}</span></span>
+                <span class="score-pill">Upvotes <span data-vote-content="{{ content.id }}" data-vote-type="up">{{ content.upvotes }}</span></span>
+            </div>
+            <div class="vote-controls">
+                <form method="post" action="{{ path('front_content_upvote', {'id': content.id}) }}" class="vote-form" data-async-vote>
+                    <input type="hidden" name="_token" value="{{ csrf_token('vote_content_up_' ~ content.id) }}">
+                    <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                    <button class="vote-button is-up" type="submit" aria-label="Upvote {{ content.title }}">
+                        <span class="vote-arrow" aria-hidden="true">&#9650;</span>
+                        <span class="vote-count" data-vote-content="{{ content.id }}" data-vote-type="up">{{ content.upvotes }}</span>
+                    </button>
+                </form>
+                <form method="post" action="{{ path('front_content_downvote', {'id': content.id}) }}" class="vote-form" data-async-vote>
+                    <input type="hidden" name="_token" value="{{ csrf_token('vote_content_down_' ~ content.id) }}">
+                    <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                    <button class="vote-button is-down" type="submit" aria-label="Downvote {{ content.title }}">
+                        <span class="vote-arrow" aria-hidden="true">&#9660;</span>
+                        <span class="vote-count" data-vote-content="{{ content.id }}" data-vote-type="down">{{ content.downvotes }}</span>
+                    </button>
+                </form>
+            </div>
+            <a class="btn-soft" href="{{ path('front_content_show', {'id': content.id}) }}">View</a>
+        </div>
+    </article>
+{% endfor %}

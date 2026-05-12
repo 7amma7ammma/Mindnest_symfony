@@ -1,0 +1,35 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Add Exercise{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <div class="detail-top-actions">
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_show', {'planId': plan.planId}) }}">{{ coach_ui('exercise.back_to_plan') }}</a>
+                {% include 'front_office/coaching/_language_switch.html.twig' %}
+            </div>
+
+            <span class="hero-kicker">{{ coach_ui('hero.kicker') }}</span>
+            <h1 class="hero-title">{{ coach_ui('form.create_exercise.title') }} {{ coach_text(plan.title) }}.</h1>
+            <p class="hero-subtitle">{{ coach_ui('form.create_exercise.subtitle') }}</p>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">{{ coach_ui('form.plan_context') }}</h2>
+            <ul class="side-list">
+                <li><span>{{ coach_ui('detail.coaching_plan') }}</span><strong class="side-value">{{ coach_text(plan.title) }}</strong></li>
+                <li><span>{{ coach_ui('form.exercises_now') }}</span><strong class="side-value">{{ plan.exercises|length }}</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="surface-card form-surface">
+        <h2 class="section-title">{{ coach_ui('form.new_exercise') }}</h2>
+        {% include 'front_office/exercise/_form.html.twig' with {
+            form: form,
+            cancel_path: path('front_coaching_plan_show', {'planId': plan.planId}),
+            submit_label: coach_ui('form.create_exercise')
+        } %}
+    </section>
+{% endblock %}

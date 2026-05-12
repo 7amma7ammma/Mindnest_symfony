@@ -1,0 +1,130 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Create Quiz | MindNest{% endblock %}
+
+{% block body %}
+    <section class="surface-card page-topbar">
+        <div>
+            <h1 class="section-title">Create quiz</h1>
+            <p class="section-subtitle">Add the quiz details and as many questions as you need.</p>
+        </div>
+    </section>
+
+    <!-- Book Suggestions Panel -->
+    <section class="surface-card" style="margin-bottom: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; font-size: 1.1em;"> Suggested Books for Your Quiz</h3>
+            <button type="button" id="suggest-books-btn" class="btn-primary" style="background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Suggest Books</button>
+        </div>
+        <div id="books-loading" style="display: none; text-align: center;">
+            <p>ðŸ” Finding relevant books...</p>
+        </div>
+        <div id="books-error" style="display: none; background: rgba(255,0,0,0.2); padding: 10px; border-radius: 4px; margin-top: 10px;"></div>
+        <div id="books-container" style="display: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-top: 15px;"></div>
+    </section>
+
+    <section class="surface-card module-card-stack">
+        {% include 'front_office/quiz/_form.html.twig' with {form: form, submit_label: 'Create quiz'} %}
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% include 'front_office/quiz/_form_script.html.twig' %}
+    
+    <script>
+        (function () {
+            function renderBooks(books) {
+                const container = document.getElementById('books-container');
+
+                books.forEach(book => {
+                    const bookCard = document.createElement('div');
+                    bookCard.style.cssText = `
+                        background: white;
+                        border-radius: 6px;
+                        padding: 15px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                        display: flex;
+                        flex-direction: column;
+                        color: #333;
+                    `;
+
+                    let imageHtml = '';
+                    if (book.imageLink) {
+                        imageHtml = `<img src="${book.imageLink}" style="height: 180px; object-fit: cover; border-radius: 4px; margin-bottom: 10px;">`;
+                    }
+
+                    bookCard.innerHTML = `
+                        ${imageHtml}
+                        <h4 style="margin: 0 0 8px 0; font-size: 0.95em; color: #222; line-height: 1.3;">${book.title}</h4>
+                        <p style="margin: 0 0 8px 0; font-size: 0.85em; color: #666;">${book.authors}</p>
+                        ${book.publishedDate ? '<p style="margin: 0 0 8px 0; font-size: 0.8em; color: #999;">Published: ' + book.publishedDate + '</p>' : ''}
+                        ${book.description ? '<p style="margin: 0 0 10px 0; font-size: 0.85em; color: #555; line-height: 1.4;">' + book.description + '</p>' : ''}
+                        ${book.previewLink ? '<a href="' + book.previewLink + '" target="_blank" style="text-decoration: none; color: #667eea; font-weight: 500; font-size: 0.85em;">View on Google Books â†’</a>' : ''}
+                    `;
+
+                    container.appendChild(bookCard);
+                });
+            }
+
+            function initQuizBookSuggestions() {
+                const trigger = document.getElementById('suggest-books-btn');
+                if (!trigger || trigger.dataset.jsInitialized === 'true') {
+                    return;
+                }
+
+                trigger.dataset.jsInitialized = 'true';
+
+                trigger.addEventListener('click', async function () {
+                    const titleInput = document.querySelector('[name*="title"]');
+                    const categoryInput = document.querySelector('[name*="category"]');
+                    const title = titleInput ? titleInput.value.trim() : '';
+                    const topic = categoryInput ? categoryInput.value.trim() : '';
+
+                    if (!title && !topic) {
+                        alert('Please enter a quiz title or category first');
+                        return;
+                    }
+
+                    const btn = this;
+                    const loading = document.getElementById('books-loading');
+                    const error = document.getElementById('books-error');
+                    const container = document.getElementById('books-container');
+
+                    loading.style.display = 'block';
+                    error.style.display = 'none';
+                    container.style.display = 'none';
+                    container.innerHTML = '';
+                    btn.disabled = true;
+
+                    try {
+                        const response = await fetch('{{ path('front_quiz_suggest_books') }}', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ title, topic })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success && data.books && data.books.length > 0) {
+                            renderBooks(data.books);
+                            container.style.display = 'grid';
+                        } else {
+                            error.textContent = data.error || 'No books found';
+                            error.style.display = 'block';
+                        }
+                    } catch (err) {
+                        error.textContent = 'Error: ' + err.message;
+                        error.style.display = 'block';
+                    } finally {
+                        loading.style.display = 'none';
+                        btn.disabled = false;
+                    }
+                });
+            }
+
+            initQuizBookSuggestions();
+            document.addEventListener('turbo:load', initQuizBookSuggestions);
+        }());
+    </script>
+{% endblock %}

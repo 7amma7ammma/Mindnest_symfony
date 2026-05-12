@@ -1,0 +1,42 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Journal Community | MindNest{% endblock %}
+
+{% block body %}
+    <section class="surface-card page-topbar" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+        <div>
+            <h1 class="section-title">Journal community chat</h1>
+            <p class="section-subtitle">A general space to talk after journaling, share what is on your mind, and reply without going through quiz results.</p>
+        </div>
+        <a class="btn-secondary" href="{{ path('front_journal_index') }}">Back to journal</a>
+    </section>
+
+    <section class="surface-card module-card-stack" style="margin-top: 20px;">
+        <form method="post" style="display: grid; gap: 14px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('journal_chat_message') }}">
+            <label for="journal-chat-message" style="font-weight: 600; color: #1e293b;">Say something to the community</label>
+            <textarea id="journal-chat-message" name="message" rows="4" placeholder="Share a thought, ask for support, or just start a conversation." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; resize: vertical;" required></textarea>
+            <div style="display: flex; justify-content: flex-end;">
+                <button class="btn-primary" type="submit">Post message</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="feed-section" style="margin-top: 20px;">
+        <div class="feed-list">
+            {% for message in messages %}
+                <article class="feed-card" style="display: block;">
+                    <div class="feed-body">
+                        <div class="feed-meta" style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
+                            <span style="font-weight: 600; color: #1e293b;">{{ message.authorName }}</span>
+                            <span style="color: #64748b;">{{ message.createdAt ? message.createdAt|date('d M Y H:i') : '' }}</span>
+                        </div>
+                        <p class="feed-desc" style="margin: 0; white-space: pre-wrap;">{{ message.message }}</p>
+                    </div>
+                </article>
+            {% else %}
+                <div class="empty-state">No one has posted yet. Start the conversation.</div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

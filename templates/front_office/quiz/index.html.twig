@@ -1,0 +1,143 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Quiz | MindNest{% endblock %}
+
+{% block body %}
+    <section class="filters-panel">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">Quiz</h1>
+                <p class="section-subtitle">Build, manage, and take wellness quizzes to track your mental health progress.</p>
+            </div>
+            {% if isTherapist %}
+                <a class="btn-primary" href="{{ path('front_quiz_new') }}">Create quiz</a>
+            {% endif %}
+        </div>
+
+        <form
+            class="filter-toolbar"
+            id="quiz-filter-form"
+            method="get"
+            action="{{ path('front_quiz_index') }}"
+            data-ajax-search
+            data-ajax-search-target="#quiz-results"
+        >
+            <div class="field-group">
+                <label for="quiz-search">Search</label>
+                <input id="quiz-search" type="text" name="search" value="{{ searchTerm }}" placeholder="Search title or category">
+            </div>
+
+            <div class="field-group">
+                <label for="quiz-sort">Sort</label>
+                <select id="quiz-sort" name="sort">
+                    <option value="newest" {{ selectedSort == 'newest' ? 'selected' : '' }}>Newest first</option>
+                    <option value="oldest" {{ selectedSort == 'oldest' ? 'selected' : '' }}>Oldest first</option>
+                    <option value="az" {{ selectedSort == 'az' ? 'selected' : '' }}>A to Z</option>
+                    <option value="za" {{ selectedSort == 'za' ? 'selected' : '' }}>Z to A</option>
+                </select>
+            </div>
+        </form>
+    </section>
+
+    {% if not isTherapist %}
+        <section class="surface-card" style="padding: 22px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+                <div>
+                    <h3 style="margin: 0; font-size: 1.05rem; color: #1e293b;">Predictive analysis</h3>
+                    <p style="margin: 8px 0 0 0; color: #64748b;">Preview your next mood patterns from recent journal activity before taking another quiz.</p>
+                </div>
+                <button type="button" id="quiz-predict-btn" class="btn-primary">Predict mood</button>
+            </div>
+
+            <div id="quiz-predict-status" style="display: none; margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; color: #475569;"></div>
+            <div id="quiz-predict-results" style="display: none; margin-top: 18px;"></div>
+        </section>
+    {% endif %}
+
+    <section class="feed-section">
+        {% include 'front_office/quiz/_results.html.twig' with { quizzes: quizzes, isTherapist: isTherapist, quizSummaries: quizSummaries } only %}
+    </section>
+
+    <script>
+        (function () {
+            function initQuizIndex() {
+                const page = document.querySelector('.feed-section');
+                if (!page || page.dataset.quizIndexInitialized === 'true') {
+                    return;
+                }
+
+                page.dataset.quizIndexInitialized = 'true';
+            const predictButton = document.getElementById('quiz-predict-btn');
+            const predictStatus = document.getElementById('quiz-predict-status');
+            const predictResults = document.getElementById('quiz-predict-results');
+
+            function showPredictStatus(message, tone) {
+                predictStatus.style.display = 'block';
+                predictStatus.textContent = message;
+                predictStatus.style.background = tone === 'error' ? '#fef2f2' : '#f8fafc';
+                predictStatus.style.color = tone === 'error' ? '#b91c1c' : '#475569';
+            }
+
+            function renderPredictions(payload) {
+                const predictions = Array.isArray(payload.predictions) ? payload.predictions : [];
+                const insights = Array.isArray(payload.insights) ? payload.insights : [];
+
+                predictResults.style.display = 'block';
+                predictResults.innerHTML = `
+                    <section style="padding: 18px; border-radius: 14px; background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%); border: 1px solid #c7d2fe;">
+                        ${insights.length ? insights.map(function (insight) {
+                            return `
+                                <div style="margin-bottom: 10px; padding: 12px 14px; border-radius: 12px; background: white; border: 1px solid #dbeafe;">
+                                    <div style="font-weight: 700; color: #1e293b;">${insight.message || ''}</div>
+                                    <div style="margin-top: 6px; color: #64748b; font-size: 0.92em;">${insight.suggestion || ''}</div>
+                                </div>
+                            `;
+                        }).join('') : ''}
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                            ${predictions.filter(function (prediction) { return prediction.confidence > 0; }).map(function (prediction) {
+                                return `
+                                    <article style="padding: 14px; border-radius: 14px; background: white; border: 1px solid #e2e8f0;">
+                                        <div style="font-size: 0.82em; color: #64748b; margin-bottom: 6px;">${prediction.date} · ${prediction.dayOfWeek}</div>
+                                        <div style="font-size: 1.05em; font-weight: 700; color: #1f2937; text-transform: capitalize;">${prediction.predictedMood}</div>
+                                        <div style="margin-top: 6px; font-size: 0.9em; color: #475569;">Confidence: ${prediction.confidence}%</div>
+                                    </article>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+
+            if (predictButton) {
+                predictButton.addEventListener('click', async function () {
+                    predictResults.style.display = 'none';
+                    predictResults.innerHTML = '';
+                    showPredictStatus('Loading predictive analysis...', 'info');
+
+                    try {
+                        const response = await fetch('{{ path('front_quiz_predictive_analysis') }}', {
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+                        const payload = await response.json();
+
+                        if (!response.ok || !payload.success) {
+                            showPredictStatus(payload.error || 'Could not load predictive analysis.', 'error');
+                            return;
+                        }
+
+                        predictStatus.style.display = 'none';
+                        renderPredictions(payload.data || {});
+                    } catch (error) {
+                        showPredictStatus(error.message || 'Could not load predictive analysis.', 'error');
+                    }
+                });
+            }
+            }
+
+            initQuizIndex();
+            document.addEventListener('turbo:load', initQuizIndex);
+        }());
+    </script>
+{% endblock %}

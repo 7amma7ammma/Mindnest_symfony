@@ -1,0 +1,7 @@
+{% if quote is defined and quote %}
+    <section class="coach-quote-banner">
+        <div class="coach-quote-kicker">Daily quote</div>
+        <blockquote class="coach-quote-text">"{{ coach_text(quote.text) }}"</blockquote>
+        <p class="coach-quote-author">{{ quote.author }}</p>
+    </section>
+{% endif %}

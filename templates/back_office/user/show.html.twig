@@ -1,0 +1,192 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block back_title %}User Details{% endblock %}
+{% block back_subtitle %}Inspect account identity, status, and recent activity at a glance.{% endblock %}
+
+{% block body %}
+    <section class="backoffice-page">
+        <div class="bo-metrics">
+            <article class="bo-metric-card"><span class="bo-metric-label">Comments</span><strong>{{ stats.comments }}</strong></article>
+            <article class="bo-metric-card"><span class="bo-metric-label">Feedbacks</span><strong>{{ stats.feedbacks }}</strong></article>
+            <article class="bo-metric-card"><span class="bo-metric-label">Plans</span><strong>{{ stats.plans }}</strong></article>
+            <article class="bo-metric-card"><span class="bo-metric-label">Profile Health</span><strong>{{ profile_health.score }}%</strong></article>
+        </div>
+
+        <div class="bo-main-grid">
+            <div class="bo-panel bo-panel-large">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Identity</p>
+                        <h2>{{ user.name }}</h2>
+                        <p class="panel-meta-note">{{ user.email }}</p>
+                    </div>
+                    <div class="bo-table-actions">
+                        <a href="{{ path('back_user_index') }}" class="btn-secondary">Back To Users</a>
+
+                        {# Block / Unblock — patients, admins always; professionals only when APPROVED #}
+                        {% if not user.requiresManualApproval or user.isApproved %}
+                            <form method="post" action="{{ path('back_user_toggle_status', {id: user.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('back_user_toggle_' ~ user.id) }}">
+                                <input type="hidden" name="from" value="show">
+                                <button type="submit" class="{{ user.isActive ? 'btn-warning' : 'btn-primary' }}">
+                                    {{ user.isActive ? 'Block User' : 'Unblock User' }}
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        <form method="post" action="{{ path('back_user_delete', {id: user.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('back_user_delete_' ~ user.id) }}">
+                            <input type="hidden" name="from" value="show">
+                            <button type="submit" class="btn-danger" onclick="return confirm('Delete this user permanently?');">Delete User</button>
+                        </form>
+                    </div>
+                </div>
+
+                {% if user.profilePhotoPublicPath %}
+                    <div class="bo-user-media">
+                        <img src="{{ asset(user.profilePhotoPublicPath) }}" alt="{{ user.name }}" class="bo-user-avatar">
+                    </div>
+                {% endif %}
+
+                <dl class="bo-preview-list">
+                    <div><dt>Role</dt><dd>{{ user.role|lower|title }}</dd></div>
+                    <div>
+                        <dt>Status</dt>
+                        <dd>
+                            {% if user.requiresManualApproval %}
+                                {% if user.isVerificationPending %}
+                                    <span style="color: var(--color-text-warning); font-weight: 500;">Pending approval</span>
+                                {% elseif user.isApproved and user.isActive %}
+                                    <span style="color: var(--color-text-success); font-weight: 500;">Approved — active</span>
+                                {% elseif user.isApproved and not user.isActive %}
+                                    <span style="color: var(--color-text-danger); font-weight: 500;">Approved — blocked</span>
+                                {% elseif user.isRejected %}
+                                    <span style="color: var(--color-text-danger); font-weight: 500;">Rejected</span>
+                                {% else %}
+                                    {{ user.isActive ? 'Active' : 'Blocked' }}
+                                {% endif %}
+                            {% else %}
+                                {{ user.isActive ? 'Active' : 'Blocked' }}
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div><dt>Age</dt><dd>{{ user.age ?? 'Not set' }}</dd></div>
+                    <div><dt>Gender</dt><dd>{{ user.gender ?: 'Not set' }}</dd></div>
+                    <div><dt>Specialization</dt><dd>{{ user.specialization ?: 'Not set' }}</dd></div>
+                    <div><dt>Preferred Therapist Gender</dt><dd>{{ user.preferredTherapistGender ?: 'Not set' }}</dd></div>
+                    <div><dt>Created At</dt><dd>{{ user.createdAt ? user.createdAt|date('d M Y H:i') : 'Unknown' }}</dd></div>
+                    <div><dt>Reviewed At</dt><dd>{{ user.verificationReviewedAt ? user.verificationReviewedAt|date('d M Y H:i') : 'Not reviewed yet' }}</dd></div>
+                    <div><dt>Patient Sessions</dt><dd>{{ stats.patient_sessions }}</dd></div>
+                    <div><dt>Therapist Sessions</dt><dd>{{ stats.therapist_sessions }}</dd></div>
+                </dl>
+
+                {% if user.profileBio %}
+                    <div class="bo-note-box">
+                        <h3>Profile Bio</h3>
+                        <p>{{ user.profileBio }}</p>
+                    </div>
+                {% endif %}
+
+                {% if user.verificationDocumentPublicPath %}
+                    <div class="bo-note-box">
+                        <h3>Professional Document</h3>
+                        <p><a href="{{ asset(user.verificationDocumentPublicPath) }}" target="_blank" rel="noreferrer">Open uploaded credential file</a></p>
+                    </div>
+                {% endif %}
+
+                {# ============================================================
+                   Admin review panel — shown only for therapists and coaches
+                   State machine:
+                     PENDING  → show approve / reject form
+                     APPROVED → show block / unblock (handled in header above)
+                     REJECTED → show rejection reason + reapply button
+                ============================================================= #}
+                {% if user.requiresManualApproval %}
+
+                    {# PENDING: review form #}
+                    {% if user.canBeReviewed %}
+                        <div class="bo-note-box">
+                            <h3>Admin Review</h3>
+                            <p style="color: var(--color-text-secondary); font-size: 14px; margin-bottom: 12px;">
+                                This account is waiting for your approval. Once approved or rejected, this form will no longer be available.
+                            </p>
+                            <form method="post" action="{{ path('back_user_review', {id: user.id}) }}" class="bo-review-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('back_user_review_' ~ user.id) }}">
+                                <textarea name="notes" rows="4" placeholder="Optional rejection reason or review notes..."></textarea>
+                                <div class="bo-table-actions">
+                                    <button type="submit" name="decision" value="approve" class="btn-primary">Approve Profile</button>
+                                    <button type="submit" name="decision" value="reject" class="btn-danger" onclick="return confirm('Reject this professional profile?');">Reject Profile</button>
+                                </div>
+                            </form>
+                        </div>
+
+                    {# APPROVED: no review form, block/unblock is in the header #}
+                    {% elseif user.isApproved %}
+                        <div class="bo-note-box">
+                            <h3>Admin Review</h3>
+                            <p style="color: var(--color-text-success); font-weight: 500;">
+                                This professional profile was approved on {{ user.verificationReviewedAt ? user.verificationReviewedAt|date('d M Y') : 'an unknown date' }}.
+                            </p>
+                            {% if user.verificationReviewNotes %}
+                                <p style="color: var(--color-text-secondary); font-size: 14px; margin-top: 8px;">
+                                    Review notes: {{ user.verificationReviewNotes }}
+                                </p>
+                            {% endif %}
+                        </div>
+
+                    {# REJECTED: show reason + reapply option #}
+                    {% elseif user.isRejected %}
+                        <div class="bo-note-box">
+                            <h3>Admin Review</h3>
+                            <p style="color: var(--color-text-danger); font-weight: 500;">
+                                This professional profile was rejected on {{ user.verificationReviewedAt ? user.verificationReviewedAt|date('d M Y') : 'an unknown date' }}.
+                            </p>
+                            {% if user.verificationReviewNotes %}
+                                <div style="background: var(--color-background-danger); border-left: 3px solid var(--color-border-danger); padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0;">
+                                    <p style="margin: 0; font-size: 14px; color: var(--color-text-danger);">
+                                        <strong>Rejection reason:</strong> {{ user.verificationReviewNotes }}
+                                    </p>
+                                </div>
+                            {% endif %}
+                            <p style="color: var(--color-text-secondary); font-size: 14px; margin: 12px 0;">
+                                You can allow this user to reapply, which will reset their status back to pending review.
+                            </p>
+                            <form method="post" action="{{ path('back_user_reapply', {id: user.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('back_user_reapply_' ~ user.id) }}">
+                                <button type="submit" class="btn-primary" onclick="return confirm('Reset this account to pending so it can be reviewed again?');">
+                                    Allow Reapply
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                {% endif %}
+            </div>
+
+            <aside class="bo-panel bo-preview-panel">
+                <div class="bo-preview-card">
+                    <p class="panel-eyebrow">AI Snapshot</p>
+                    <h3>{{ user.name }}</h3>
+                    <p>{{ insight_summary }}</p>
+                    <div class="bo-preview-list">
+                        <div><dt>Missing fields</dt><dd>{{ profile_health.missing ? profile_health.missing|slice(0, 3)|join(', ') : 'None' }}</dd></div>
+                        <div><dt>Last insight</dt><dd>{{ user.lastInsightAt ? user.lastInsightAt|date('d M Y H:i') : 'Fallback only' }}</dd></div>
+                        <div><dt>Review notes</dt><dd>{{ user.verificationReviewNotes ?: 'No notes yet' }}</dd></div>
+                    </div>
+                </div>
+
+                {% if therapist_matches %}
+                    <div class="bo-preview-card">
+                        <p class="panel-eyebrow">Matching</p>
+                        <h3>Recommended therapists</h3>
+                        <div class="bo-preview-list">
+                            {% for match in therapist_matches %}
+                                <div><dt>{{ match.therapist.name }}</dt><dd>{{ match.score }}% compatibility</dd></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+    </section>
+{% endblock %}

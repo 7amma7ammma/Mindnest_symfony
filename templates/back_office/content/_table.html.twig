@@ -1,0 +1,52 @@
+<div class="data-table-shell">
+    <table class="content-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Score</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for content in contents %}
+                <tr class="content-row">
+                    <td>{{ content.id }}</td>
+                    <td>
+                        <div class="title-stack">
+                            <strong>{{ content.title }}</strong>
+                            <span class="table-meta">{{ content.category ?: 'General' }} | {{ content.createdAt ? content.createdAt|date('d M Y') : 'Unknown date' }}</span>
+                        </div>
+                    </td>
+                    <td>{{ content.type }}</td>
+                    <td>{{ content.score }}</td>
+                    <td>
+                        <div class="action-cluster table-actions">
+                            <button
+                                class="btn-soft btn-icon preview-trigger"
+                                type="button"
+                                data-preview-id="{{ content.id }}"
+                                title="Preview content"
+                                aria-label="Preview content"
+                            >
+                                &#128269;
+                            </button>
+                            <a class="btn-warning btn-icon" href="{{ path('back_content_edit', {'id': content.id}) }}" title="Update content" aria-label="Update content">&#9999;&#65039;</a>
+                            <form method="post" action="{{ path('back_content_delete', {'id': content.id}) }}" onsubmit="return confirm('Delete this content?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_content_' ~ content.id) }}">
+                                <button class="btn-danger btn-icon" type="submit" title="Delete content" aria-label="Delete content">&#128465;&#65039;</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-block">No content matches the current filters.</div>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

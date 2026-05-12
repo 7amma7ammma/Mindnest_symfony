@@ -1,0 +1,62 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Generate AI Coaching Plan{% endblock %}
+
+{% block body %}
+    <section class="hero-panel module-hero">
+        <div>
+            <div class="detail-top-actions">
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_index') }}">{{ coach_ui('detail.back_to_plans') }}</a>
+                {% include 'front_office/coaching/_language_switch.html.twig' %}
+            </div>
+
+            <span class="hero-kicker">AI plan generator</span>
+            <h1 class="hero-title">Create a coaching plan from one prompt.</h1>
+            <p class="hero-subtitle">Describe the client goal, choose the difficulty, and generate a full plan with exercises that will still be validated by Symfony before saving.</p>
+
+            <div class="hero-stats">
+                <span class="stat-chip">Coach workspace</span>
+                <span class="stat-chip">Auto-creates exercises</span>
+                <span class="stat-chip">Safe entity mapping</span>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h2 class="section-title">How it works</h2>
+            <ul class="side-list">
+                <li><span>Prompt</span><strong class="side-value">Goal + difficulty</strong></li>
+                <li><span>Output</span><strong class="side-value">Plan + exercises</strong></li>
+                <li><span>Save flow</span><strong class="side-value">Validated first</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="surface-card form-surface">
+        <h2 class="section-title">AI request</h2>
+        <p class="section-subtitle">The generated plan will be assigned to your coach account automatically.</p>
+
+        {{ form_start(form, {'attr': {'class': 'spacious-form', 'novalidate': 'novalidate'}}) }}
+            {{ form_errors(form) }}
+
+            <div class="form-grid">
+                <div class="form-field form-field-wide">
+                    {{ form_row(form.goal) }}
+                </div>
+                <div class="form-field">
+                    {{ form_row(form.preferredDifficulty) }}
+                </div>
+                <div class="form-field">
+                    {{ form_row(form.exerciseCount) }}
+                </div>
+                <div class="form-field form-field-wide">
+                    {{ form_row(form.extraContext) }}
+                </div>
+            </div>
+
+            <div class="action-cluster">
+                <button class="btn-primary" type="submit">Generate and save plan</button>
+                <a class="btn-secondary" href="{{ path('front_coaching_plan_index') }}">Cancel</a>
+            </div>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

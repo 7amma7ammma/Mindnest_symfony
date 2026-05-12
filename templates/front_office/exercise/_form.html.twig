@@ -1,0 +1,50 @@
+{{ form_start(form, {attr: {class: 'content-form spacious-form', novalidate: 'novalidate'}}) }}
+    {% if form.vars.errors|length > 0 %}
+        <div class="form-errors" style="margin-bottom: 16px;">{{ form_errors(form) }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            {{ form_label(form.title) }}
+            {{ form_widget(form.title) }}
+            <div class="form-errors">{{ form_errors(form.title) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.description) }}
+            {{ form_widget(form.description) }}
+            <div class="form-errors">{{ form_errors(form.description) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.duration) }}
+            {{ form_widget(form.duration) }}
+            <div class="form-errors">{{ form_errors(form.duration) }}</div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.difficultyLevel) }}
+            {{ form_widget(form.difficultyLevel) }}
+            <div class="form-errors">{{ form_errors(form.difficultyLevel) }}</div>
+        </div>
+
+        <div class="form-field form-field-wide">
+            {{ form_label(form.imageFile) }}
+            {{ form_widget(form.imageFile) }}
+            <div class="form-errors">{{ form_errors(form.imageFile) }}</div>
+        </div>
+
+        {% if form.coachingPlan is defined %}
+            <div class="form-field form-field-wide">
+                {{ form_label(form.coachingPlan) }}
+                {{ form_widget(form.coachingPlan) }}
+                <div class="form-errors">{{ form_errors(form.coachingPlan) }}</div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="therapy-form-actions">
+        <a class="btn-secondary" href="{{ cancel_path }}">{{ coach_ui('form.cancel') }}</a>
+        <button class="btn-primary" type="submit">{{ submit_label|default('Save exercise') }}</button>
+    </div>
+{{ form_end(form) }}

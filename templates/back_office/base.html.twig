@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MindNest BackOffice{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/mindnest-back.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="back-body">
+    {% set currentRoute = app.request.attributes.get('_route')|default('') %}
+    {% set hasSession = app.request.hasPreviousSession %}
+    {% set currentUserName = hasSession ? app.session.get('user_name') : null %}
+    {% set currentUserRole = hasSession ? app.session.get('user_role') : null %}
+
+    <div class="back-shell">
+        <section class="back-content">
+            <header class="back-topbar">
+                <div>
+                    <span class="back-kicker">Admin Panel</span>
+                    <h1 class="back-page-title">{% block back_title %}BackOffice{% endblock %}</h1>
+                    <p class="back-page-subtitle">{% block back_subtitle %}Manage the modules available to signed-in users.{% endblock %}</p>
+                </div>
+
+                <div class="back-topbar-actions">
+                    <a href="{{ path('back_dashboard_index') }}" class="{{ currentRoute == 'back_dashboard_index' or currentRoute == 'back_dashboard_home' ? 'btn-primary' : 'btn-secondary' }}">Dashboard</a>
+                    <a href="{{ path('back_content_index') }}" class="{{ currentRoute starts with 'back_content_' ? 'btn-primary' : 'btn-secondary' }}">Catalog</a>
+                    <a href="{{ path('back_user_index') }}" class="{{ currentRoute starts with 'back_user_' ? 'btn-primary' : 'btn-secondary' }}">Users</a>
+                    <a href="{{ path('back_coaching_plan_index') }}" class="{{ currentRoute starts with 'back_coaching_plan_' or currentRoute starts with 'back_exercise_' ? 'btn-primary' : 'btn-secondary' }}">Coaching</a>
+                    <a href="{{ path('back_session_index') }}" class="{{ currentRoute starts with 'back_session_' ? 'btn-primary' : 'btn-secondary' }}">Sessions</a>
+                    <a href="{{ path('back_feedback_index') }}" class="{{ currentRoute starts with 'back_feedback_' ? 'btn-primary' : 'btn-secondary' }}">Feedback</a>
+                    <a href="{{ path('back_comment_index') }}" class="{{ currentRoute starts with 'back_comment_' ? 'btn-primary' : 'btn-secondary' }}">Comments</a>
+                    {% if currentUserName %}
+                        <span class="back-user-pill">{{ currentUserName }}{% if currentUserRole %} &middot; {{ currentUserRole|lower|title }}{% endif %}</span>
+                    {% endif %}
+                    <a href="{{ path('logout') }}" class="btn-secondary">Logout</a>
+                </div>
+            </header>
+
+            <div class="back-flashes">
+                {% for message in app.flashes('success') %}
+                    <div class="flash flash-success">{{ message }}</div>
+                {% endfor %}
+
+                {% for message in app.flashes('error') %}
+                    <div class="flash flash-error">{{ message }}</div>
+                {% endfor %}
+            </div>
+
+            {% block body %}{% endblock %}
+        </section>
+    </div>
+
+    {% block javascripts %}{% endblock %}
+</body>
+</html>

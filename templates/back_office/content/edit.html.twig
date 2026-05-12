@@ -1,0 +1,36 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Edit Content | MindNest{% endblock %}
+{% block back_title %}Update content #{{ content.id }}{% endblock %}
+{% block back_subtitle %}Refine the existing entry while keeping the same content structure you had in the original desktop module.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Editing workspace</h2>
+                    <p class="panel-subtitle">Adjust metadata, polish the description, and keep the content ready for the jury demo.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/content/_form.html.twig' with {form: form, button_label: 'Update content'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Current snapshot</h2>
+                    <p class="panel-subtitle">Quick reminders while you edit.</p>
+                </div>
+            </div>
+
+            <div class="comment-summary">
+                <div class="preview-pill">Type {{ content.type }}</div>
+                <div class="preview-pill">Score {{ content.score }}</div>
+                <div class="preview-pill">Category {{ content.category ?: 'General' }}</div>
+                <div class="tip-text">{{ content.description ? content.description|slice(0, 220) ~ (content.description|length > 220 ? '...' : '') : 'No description provided yet.' }}</div>
+            </div>
+        </aside>
+    </section>
+{% endblock %}

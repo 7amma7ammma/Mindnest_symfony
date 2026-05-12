@@ -1,0 +1,35 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}MindNest{% endblock %}
+
+{% block body %}
+    <section class="hero-panel is-detail">
+        <div>
+            <span class="hero-kicker">MindNest</span>
+            <h1 class="hero-title">A calm place for content, care, and follow-up.</h1>
+            <p class="hero-subtitle">
+                Patients can manage sessions and feedback, therapists can review appointments and responses,
+                and coaches can keep plans and exercises organized.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ path('login') }}" class="btn-primary">Sign in</a>
+                <a href="{{ path('signup') }}" class="btn-secondary">Create account</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="feature-grid">
+        <article class="feature-card">
+            <h2 class="section-title">Sessions</h2>
+            <p class="section-subtitle">Book, view, and track therapy appointments from one place.</p>
+        </article>
+        <article class="feature-card">
+            <h2 class="section-title">Feedback</h2>
+            <p class="section-subtitle">Leave structured follow-up notes and read them later.</p>
+        </article>
+        <article class="feature-card">
+            <h2 class="section-title">Coaching</h2>
+            <p class="section-subtitle">Browse plans and exercises without leaving the platform.</p>
+        </article>
+    </section>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block back_title %}Users{% endblock %}
+{% block back_subtitle %}Review all accounts, add new users, and control access from one admin workspace.{% endblock %}
+
+{% block stylesheets %}
+<style>
+  .export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border: 1.5px solid #1a1a2e;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1a2e;
+    background: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .export-btn:hover { background: #1a1a2e; color: #fff; }
+  .export-btn svg   { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .pending-alert {
+    border: 1.5px solid #e53935;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: #fff8f8;
+  }
+  .pending-alert .pa-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #e53935;
+    margin-bottom: 6px;
+  }
+  .pending-alert h3 { font-size: 17px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+  .pending-alert p  { font-size: 13px; color: #555; line-height: 1.55; margin-bottom: 12px; }
+  .pending-alert .pa-btn {
+    display: inline-block;
+    padding: 8px 18px;
+    background: #e53935;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .pending-alert .pa-btn:hover { background: #b71c1c; }
+
+  .bo-metric-card strong[style*="e53935"] { font-size: 26px; }
+</style>
+{% endblock %}
+
+{% block body %}
+    <section class="backoffice-page">
+        <div class="bo-metrics">
+            <article class="bo-metric-card">
+                <span class="bo-metric-label">Pending Reviews</span>
+                <strong {% if pending_approvals > 0 %}style="color:#e53935;"{% endif %}>
+                    {{ pending_approvals }}
+                </strong>
+            </article>
+        </div>
+
+        <div class="bo-main-grid">
+            <div class="bo-panel bo-panel-large">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Directory</p>
+                        <h2>Users List</h2>
+                        <p class="panel-meta-note">Filter by name, email, role, or account status.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <a href="{{ path('back_user_export_pdf', filters) }}" class="export-btn" id="export-pdf-btn">
+                            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12h10M8 2v8M5 7l3 3 3-3"/>
+                                <rect x="2" y="11" width="12" height="3" rx="1" fill="currentColor" stroke="none" opacity="0.15"/>
+                            </svg>
+                            Export PDF
+                        </a>
+                        <a href="{{ path('back_user_new') }}" class="btn-primary">Add User</a>
+                    </div>
+                </div>
+
+                <form method="get" action="{{ path('back_user_index') }}" class="bo-filter-form" id="user-filter-form" data-live-user-filters>
+                    <div class="bo-search-row">
+                        <input class="bo-search-input" type="text" name="q" value="{{ filters.q }}" placeholder="Search by name or email" autocomplete="off">
+                    </div>
+                    <div class="bo-filter-grid bo-filter-grid-compact">
+                        <div class="bo-field">
+                            <label for="user_role_filter">Role</label>
+                            <select id="user_role_filter" name="role">
+                                <option value="">All roles</option>
+                                {% for role in ['PATIENT', 'THERAPIST', 'COACH', 'ADMIN'] %}
+                                    <option value="{{ role }}" {{ filters.role == role ? 'selected' : '' }}>{{ role|lower|title }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="bo-field">
+                            <label for="user_status_filter">Status</label>
+                            <select id="user_status_filter" name="status">
+                                <option value="">All statuses</option>
+                                <option value="active"  {{ filters.status == 'active'  ? 'selected' : '' }}>Active</option>
+                                <option value="blocked" {{ filters.status == 'blocked' ? 'selected' : '' }}>Blocked</option>
+                            </select>
+                        </div>
+                        <div class="bo-field">
+                            <label for="user_verification_filter">Verification</label>
+                            <select id="user_verification_filter" name="verification">
+                                <option value="">All verification states</option>
+                                {% for state in ['NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED'] %}
+                                    <option value="{{ state }}" {{ filters.verification == state ? 'selected' : '' }}>
+                                        {{ state|replace({'_': ' '})|lower|title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bo-filter-actions">
+                        <button type="submit" class="btn-secondary">Apply Filters</button>
+                        <button type="button" class="btn-soft" data-user-filter-reset>Reset</button>
+                    </div>
+                </form>
+
+                <div id="user-directory-results" data-user-results>
+                    {% include 'back_office/user/_results.html.twig' with { pagination: pagination, filters: filters } only %}
+                </div>
+            </div>
+
+            <aside class="bo-panel bo-preview-panel">
+
+                {% if pending_approvals > 0 %}
+                <div class="pending-alert">
+                    <div class="pa-eyebrow">Needs attention</div>
+                    <h3>{{ pending_approvals }} pending approval{{ pending_approvals > 1 ? 's' : '' }}</h3>
+                    <p>
+                        {{ pending_approvals > 1 ? 'These professional accounts are' : 'A professional account is' }}
+                        waiting for your review before they can sign in.
+                    </p>
+                    <a href="{{ path('back_user_index', {verification: 'PENDING'}) }}" class="pa-btn">
+                        Review pending accounts
+                    </a>
+                </div>
+                {% endif %}
+
+                <div class="bo-preview-card">
+                    <p class="panel-eyebrow">Admin Actions</p>
+                    <h3>User approval workflow</h3>
+                    <p>Review profile completeness, uploaded credentials, and matching insight before activating professional accounts.</p>
+                    <div class="bo-preview-list">
+                        <div><dt>Roles supported</dt><dd>Patient, Therapist, Coach, Admin</dd></div>
+                        <div><dt>Approval states</dt><dd>Pending, approved, rejected, or not required</dd></div>
+                        <div><dt>PDF export</dt><dd>Exports the currently filtered list with all active filters applied.</dd></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form        = document.querySelector('[data-live-user-filters]');
+    const results     = document.querySelector('[data-user-results]');
+    const resetButton = document.querySelector('[data-user-filter-reset]');
+    const exportBtn   = document.getElementById('export-pdf-btn');
+
+    if (!form || !results) return;
+
+    let debounceTimer    = null;
+    let activeController = null;
+
+    const buildQueryString = () => {
+        const params = new URLSearchParams();
+        new FormData(form).forEach((value, key) => {
+            if (String(value).trim() !== '') params.set(key, String(value).trim());
+        });
+        return params.toString();
+    };
+
+    const updateExportLink = () => {
+        if (!exportBtn) return;
+        const qs   = buildQueryString();
+        const base = exportBtn.href.split('?')[0];
+        exportBtn.href = qs ? base + '?' + qs : base;
+    };
+
+    const updateResults = () => {
+        if (activeController) activeController.abort();
+        const qs  = buildQueryString();
+        const url = qs ? form.action + '?' + qs : form.action;
+        activeController = new AbortController();
+        results.classList.add('is-loading');
+
+        fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+            signal: activeController.signal,
+        })
+        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+        .then(data => {
+            results.innerHTML = data.html || '';
+            window.history.replaceState({}, '', url);
+            updateExportLink();
+        })
+        .catch(e => { if (e.name !== 'AbortError') window.location.href = url; })
+        .finally(() => results.classList.remove('is-loading'));
+    };
+
+    const schedule = () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(updateResults, 220); };
+
+    form.addEventListener('submit', e => { e.preventDefault(); updateResults(); });
+    form.querySelectorAll('select').forEach(s => s.addEventListener('change', updateResults));
+    form.querySelectorAll('input[type="text"]').forEach(i => i.addEventListener('input', schedule));
+
+    if (resetButton) {
+        resetButton.addEventListener('click', () => {
+            form.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+            form.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+            updateResults();
+        });
+    }
+});
+</script>
+{% endblock %}

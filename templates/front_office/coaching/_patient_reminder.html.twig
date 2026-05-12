@@ -1,0 +1,27 @@
+<turbo-frame id="patient-reminder-card" style="display: contents;">
+    {% if patientReminder %}
+        <div class="patient-reminder-overlay" style="position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; align-items: flex-start; padding: 198px 28px 0; pointer-events: none;">
+            <section class="patient-reminder-popup" role="dialog" aria-modal="false" aria-labelledby="patient-reminder-title" style="width: min(360px, calc(100vw - 32px)); display: grid; gap: 16px; padding: 18px 18px 16px; border-radius: 24px; border: 1px solid #cfe7d6; background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(242, 251, 245, 0.98)); box-shadow: 0 20px 40px rgba(12, 41, 66, 0.18); pointer-events: auto;">
+                <div class="patient-reminder-copy" style="display: grid; gap: 10px;">
+                    <div class="patient-reminder-head" style="display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center;">
+                        <div class="patient-reminder-icon" aria-hidden="true" style="width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; background: rgba(250, 204, 21, 0.18); font-size: 22px;">🔔</div>
+                        <div class="patient-reminder-head-copy" style="display: grid; gap: 2px;">
+                            <span class="patient-reminder-kicker" style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5f816d;">Reminder</span>
+                            <h2 class="patient-reminder-title" id="patient-reminder-title" style="margin: 0; font-family: 'Sora', sans-serif; font-size: 18px; line-height: 1.25; letter-spacing: -0.01em;">{{ coach_text(patientReminder.plan.title) }}</h2>
+                        </div>
+                    </div>
+                    <p class="patient-reminder-text" style="margin: 0; color: #5d7487; font-size: 13px; line-height: 1.7;">{{ patientReminder.message }}</p>
+                </div>
+
+                <div class="patient-reminder-actions" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;">
+                    <a class="btn-primary" data-turbo-frame="_top" href="{{ path('front_exercise_show', {'exerciseId': patientReminder.exerciseId}) }}" style="padding: 9px 12px; border-radius: 12px; font-size: 12px; text-align: center;">Resume exercises</a>
+
+                    <form method="post" action="{{ path('front_coaching_patient_reminder_dismiss') }}" data-turbo-frame="patient-reminder-card">
+                        <input type="hidden" name="_token" value="{{ csrf_token('dismiss_patient_coaching_reminder') }}">
+                        <button class="btn-soft" type="submit" style="padding: 9px 12px; border-radius: 12px; font-size: 12px;">Dismiss</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+</turbo-frame>

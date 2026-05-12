@@ -1,0 +1,63 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Comments | MindNest{% endblock %}
+{% block back_title %}Comment moderation{% endblock %}
+{% block back_subtitle %}A focused moderation table that keeps the original admin workflow simple for validation day.{% endblock %}
+
+{% block body %}
+    <section class="comment-card-panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">Recent comments</h2>
+                <p class="panel-subtitle">Review what was posted from the FrontOffice and remove anything you do not want in the demo.</p>
+            </div>
+        </div>
+
+        <div class="data-table-shell">
+            <table class="comment-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Content</th>
+                        <th>User</th>
+                        <th>Comment</th>
+                        <th>Created</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comment in comments %}
+                        <tr class="comment-row">
+                            <td>{{ comment.id }}</td>
+                            <td>
+                                {% if comment.content %}
+                                    <div class="title-stack">
+                                        <strong>#{{ comment.content.id }}</strong>
+                                        <span class="table-meta">{{ comment.content.title }}</span>
+                                    </div>
+                                {% else %}
+                                    <span class="table-meta">No linked content</span>
+                                {% endif %}
+                            </td>
+                            <td>User #{{ comment.userId }}</td>
+                            <td>{{ comment.text|slice(0, 160) }}{% if comment.text|length > 160 %}...{% endif %}</td>
+                            <td>{{ comment.createdAt ? comment.createdAt|date('d M Y H:i') : '' }}</td>
+                            <td>
+                                <form method="post" action="{{ path('back_comment_delete', {'id': comment.id}) }}" onsubmit="return confirm('Delete this comment?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_comment_' ~ comment.id) }}">
+                                    <button class="btn-danger btn-icon" type="submit" title="Delete comment" aria-label="Delete comment">🗑️</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-block">No comments found yet.</div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

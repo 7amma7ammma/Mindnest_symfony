@@ -1,0 +1,235 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}MindNest BackOffice | Sessions{% endblock %}
+{% block back_title %}Therapy sessions{% endblock %}
+{% block back_subtitle %}Monitor the therapy pipeline, jump into session editing, and keep patient feedback visible from one calm operations view.{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
+    <link rel="stylesheet" href="{{ asset('assets/css/session-experience.css') }}">
+{% endblock %}
+
+{% block body %}
+    <section class="backoffice-page therapy-admin-page">
+        <div class="therapy-admin-grid">
+            <div class="therapy-admin-main">
+                {% include 'shared/session_experience_panel.html.twig' with {
+                    scope: 'admin',
+                    shell_class: 'is-backoffice',
+                    kicker: 'Admin Control Layer',
+                    title: 'Smart Calendar + Dynamic Search Bundle',
+                    subtitle: 'Drag sessions, surface flagged feedback fast, and keep filters, sorting, and AI-visible highlights in one therapy operations board.',
+                    search_placeholder: 'Search patients, therapists, notes, or no-show reasons',
+                    show_patient_filter: true,
+                    show_therapist_filter: true,
+                    initial_filters: {
+                        q: '',
+                        patient: filters.patient,
+                        therapist: filters.therapist,
+                        status: filters.status,
+                        date_from: filters.date_from,
+                        date_to: filters.date_to,
+                        sort: filters.sort,
+                        dir: filters.dir,
+                        feedback: ''
+                    }
+                } only %}
+
+                <section class="bo-panel therapy-shortcuts-panel">
+                    <div class="bo-panel-head">
+                        <div>
+                            <p class="panel-eyebrow">Operations</p>
+                            <h2>Management shortcuts</h2>
+                            <p class="panel-meta-note">Keep the therapy pipeline, patient roster, and live review activity in one admin workspace.</p>
+                        </div>
+                    </div>
+
+                    <div class="therapy-shortcuts-grid">
+                        <a href="{{ path('back_session_index') }}" class="therapy-shortcut-card is-active">
+                            <strong>Sessions</strong>
+                            <span>{{ stats.total }} total | {{ stats.completed }} completed</span>
+                        </a>
+                        <a href="{{ path('back_feedback_index') }}" class="therapy-shortcut-card">
+                            <strong>Feedback</strong>
+                            <span>{{ feedbackStats.total }} reviews | {{ feedbackStats.flagged }} flagged</span>
+                        </a>
+                        <div class="therapy-shortcut-card">
+                            <strong>Users</strong>
+                            <span>{{ userStats.patients }} patients | {{ userStats.therapists }} therapists</span>
+                        </div>
+                        <div class="therapy-shortcut-card">
+                            <strong>Live queue</strong>
+                            <span>{{ stats.scheduled }} scheduled sessions</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bo-panel bo-panel-large therapy-session-table-panel">
+                    <div class="bo-panel-head">
+                        <div>
+                            <p class="panel-eyebrow">Session roster</p>
+                            <h2>Therapy calendar</h2>
+                            <p class="panel-meta-note">{{ stats.visible }} visible now &middot; {{ stats.reviewed }} sessions reviewed &middot; {{ stats.avg_duration }} min avg duration</p>
+                        </div>
+                    </div>
+
+                    <form method="get" class="bo-filter-form therapy-session-filters" action="{{ path('back_session_index') }}">
+                        <div class="bo-filter-grid">
+                            <div class="bo-field">
+                                <label for="session-status">Status</label>
+                                <select id="session-status" name="status">
+                                    <option value="">All statuses</option>
+                                    {% for status in statuses %}
+                                        <option value="{{ status }}" {{ filters.status == status ? 'selected' : '' }}>{{ status }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-therapist">Therapist</label>
+                                <select id="session-therapist" name="therapist">
+                                    <option value="">All therapists</option>
+                                    {% for therapist in therapists %}
+                                        <option value="{{ therapist.id }}" {{ filters.therapist == therapist.id ~ '' ? 'selected' : '' }}>{{ therapist.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-patient">Patient</label>
+                                <select id="session-patient" name="patient">
+                                    <option value="">All patients</option>
+                                    {% for patient in patients %}
+                                        <option value="{{ patient.id }}" {{ filters.patient == patient.id ~ '' ? 'selected' : '' }}>{{ patient.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-from">From</label>
+                                <input id="session-from" type="date" name="date_from" value="{{ filters.date_from }}">
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-to">To</label>
+                                <input id="session-to" type="date" name="date_to" value="{{ filters.date_to }}">
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-sort">Sort</label>
+                                <select id="session-sort" name="sort">
+                                    <option value="date" {{ filters.sort == 'date' ? 'selected' : '' }}>Date</option>
+                                    <option value="status" {{ filters.sort == 'status' ? 'selected' : '' }}>Status</option>
+                                    <option value="duration" {{ filters.sort == 'duration' ? 'selected' : '' }}>Duration</option>
+                                    <option value="created" {{ filters.sort == 'created' ? 'selected' : '' }}>Created</option>
+                                    <option value="therapist" {{ filters.sort == 'therapist' ? 'selected' : '' }}>Therapist</option>
+                                    <option value="patient" {{ filters.sort == 'patient' ? 'selected' : '' }}>Patient</option>
+                                </select>
+                            </div>
+                            <div class="bo-field">
+                                <label for="session-dir">Order</label>
+                                <select id="session-dir" name="dir">
+                                    <option value="DESC" {{ filters.dir == 'DESC' ? 'selected' : '' }}>Newest</option>
+                                    <option value="ASC" {{ filters.dir == 'ASC' ? 'selected' : '' }}>Oldest</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bo-filter-actions">
+                            <button type="submit" class="btn-primary">Apply</button>
+                            <a href="{{ path('back_session_index') }}" class="btn-secondary">Reset</a>
+                        </div>
+                    </form>
+
+                    <div class="bo-table-wrap">
+                        <table class="bo-table therapy-session-table">
+                            <thead>
+                                <tr>
+                                    <th>Session</th>
+                                    <th>Patient</th>
+                                    <th>Therapist</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for session in sessions %}
+                                    <tr>
+                                        <td>{{ session.patient ? session.patient.name : 'Unknown patient' }} &middot; {{ session.psychologist ? session.psychologist.name : 'Unknown therapist' }}</td>
+                                        <td>
+                                            <div class="therapy-person-cell">
+                                                <strong>{{ session.patient ? session.patient.name : 'Unknown patient' }}</strong>
+                                                <span>Patient</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="therapy-person-cell">
+                                                <strong>{{ session.psychologist ? session.psychologist.name : 'Unknown therapist' }}</strong>
+                                                <span>Therapist</span>
+                                            </div>
+                                        </td>
+                                        <td>{{ session.sessionDate ? session.sessionDate|date('d M Y | H:i') : 'Not scheduled' }}</td>
+                                        <td>
+                                            <span class="status-badge status-{{ session.sessionStatus|lower }}">{{ session.sessionStatus }}</span>
+                                        </td>
+                                        <td class="bo-table-actions">
+                                            <a href="{{ path('back_session_edit', {id: session.id}) }}" class="table-pill table-pill-primary">Edit</a>
+                                            <form method="post" action="{{ path('back_session_delete', {id: session.id}) }}" style="display: inline;" onsubmit="return confirm('Delete this session?');">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('delete_session_' ~ session.id) }}">
+                                                <button type="submit" class="table-pill table-pill-danger">Delete</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="empty-row">No sessions match the selected filters.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="bo-panel therapy-watchlist-panel">
+                <div class="bo-panel-head">
+                    <div>
+                        <p class="panel-eyebrow">Watchlist</p>
+                        <h2>Recent feedback</h2>
+                        <p class="panel-meta-note">Fresh reviews stay visible here so low ratings and new comments never get buried.</p>
+                    </div>
+                </div>
+
+                {% if recentFeedbacks is empty %}
+                    <div class="bo-empty-copy">No feedback has been submitted yet.</div>
+                {% else %}
+                    <div class="therapy-watchlist-list">
+                        {% for feedback in recentFeedbacks %}
+                            <article class="therapy-watch-card {{ (feedback.rating ?? 0) <= 2 and feedback.rating is not null ? 'is-flagged' : '' }}">
+                                <div class="therapy-watch-top">
+                                    <span class="therapy-watch-badge">{{ feedback.session.patient ? feedback.session.patient.name : 'Patient' }} &middot; {{ feedback.session.psychologist ? feedback.session.psychologist.name : 'Therapist' }}</span>
+                                    <span>{{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : 'Today' }}</span>
+                                </div>
+
+                                <div class="feedback-stars-row">
+                                    {% for star in 1..5 %}
+                                        <span class="rating-star-symbol {{ star <= (feedback.rating ?? 0) ? 'is-filled' : '' }}">&#9733;</span>
+                                    {% endfor %}
+                                </div>
+
+                                <p>{{ feedback.comment ? (feedback.comment|length > 80 ? feedback.comment|slice(0, 80) ~ '...' : feedback.comment) : 'No comment provided.' }}</p>
+                                <small>{{ feedback.session.patient ? feedback.session.patient.name : 'Unknown patient' }}</small>
+
+                                <div class="therapy-watch-actions">
+                                    <a href="{{ path('back_feedback_index', {focus: feedback.id}) }}" class="table-pill">Open</a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="{{ asset('assets/js/session-experience.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Generate Coaching Plan with AI | MindNest{% endblock %}
+{% block back_title %}Generate a coaching plan with AI{% endblock %}
+{% block back_subtitle %}Create a plan and its exercises from one short prompt, then save it straight into the coaching module.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">AI coaching plan request</h2>
+                    <p class="panel-subtitle">The generated content is sanitized, mapped to your entities, and validated before it reaches the database.</p>
+                </div>
+                <a class="btn-secondary" href="{{ path('back_coaching_plan_index') }}">Back to plans</a>
+            </div>
+
+            {{ form_start(form, {'attr': {'class': 'content-form', 'novalidate': 'novalidate'}}) }}
+                {{ form_errors(form) }}
+
+                <div class="form-grid">
+                    <div>{{ form_row(form.preferredDifficulty) }}</div>
+                    <div>{{ form_row(form.exerciseCount) }}</div>
+                    <div class="form-field-wide">{{ form_row(form.goal) }}</div>
+                    <div class="form-field-wide">{{ form_row(form.extraContext) }}</div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-primary" type="submit">Generate and save plan</button>
+                    <a class="btn-secondary" href="{{ path('back_coaching_plan_index') }}">Cancel</a>
+                </div>
+            {{ form_end(form) }}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Prompt tips</h2>
+                    <p class="panel-subtitle">The more precise the request, the more useful the generated plan tends to be.</p>
+                </div>
+            </div>
+
+            <ul class="tips-list">
+                <li>Describe the real issue clearly, like anxiety, low focus, or burnout.</li>
+                <li>Pick the number of exercises you want in the plan.</li>
+                <li>Use extra context for pace, stress triggers, sleep issues, or lifestyle limits.</li>
+            </ul>
+        </aside>
+    </section>
+{% endblock %}

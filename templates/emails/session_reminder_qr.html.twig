@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body { margin:0; padding:0; background:#17324d; font-family:'Segoe UI', Helvetica, Arial, sans-serif; }
+  .wrapper { padding:40px 16px; }
+  .card { background:#ffffff; max-width:580px; margin:0 auto; border-radius:18px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.22); }
+  .header { background:linear-gradient(135deg,#1d4f74,#2b6a94); padding:32px 36px 28px; text-align:center; color:#ffffff; }
+  .header h1 { margin:12px 0 6px; font-size:24px; }
+  .header p { margin:0; color:rgba(255,255,255,.76); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+  .badge { display:inline-block; margin-top:14px; padding:6px 14px; border-radius:999px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.22); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .body { padding:28px 36px 34px; color:#1f2937; }
+  .intro { font-size:15px; line-height:1.7; margin:0 0 22px; }
+  .info-card { background:#f5f9ff; border:1px solid #d2e4f3; border-radius:14px; overflow:hidden; margin-bottom:22px; }
+  .info-row { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid #e3edf7; }
+  .info-row:last-child { border-bottom:none; }
+  .info-label { width:120px; flex-shrink:0; font-size:12px; color:#5b6b7b; }
+  .info-value { font-size:13px; font-weight:700; color:#122334; }
+  .countdown { margin-bottom:22px; padding:14px 16px; border-radius:12px; background:#fff7e8; border:1px solid #f7d48d; color:#8a5611; font-size:13px; }
+  .countdown strong { display:block; font-size:14px; margin-bottom:4px; }
+  .join-box { margin-bottom:22px; padding:24px 22px; border-radius:16px; background:linear-gradient(180deg,#e9f4ff,#d8ebfb); border:1px solid #b9d6ee; text-align:center; }
+  .join-title { margin:0 0 6px; font-size:18px; color:#13344f; }
+  .join-sub { margin:0 0 18px; font-size:13px; color:#52708a; }
+  .qr-wrap { display:inline-block; background:#ffffff; padding:10px; border-radius:14px; box-shadow:0 8px 22px rgba(19,52,79,.12); }
+  .qr-wrap img { display:block; width:220px; height:220px; border-radius:10px; }
+  .cta { display:inline-block; margin-top:18px; padding:12px 22px; border-radius:999px; background:#1d4f74; color:#ffffff !important; text-decoration:none; font-weight:700; }
+  .link-copy { margin:14px 0 0; font-size:12px; color:#5b6b7b; word-break:break-all; }
+  .note { padding:14px 16px; border-radius:12px; background:#f5f9ff; border:1px solid #d2e4f3; font-size:12px; color:#32516c; }
+  .footer { padding:22px 36px 30px; background:#10273b; color:rgba(216,235,251,.72); text-align:center; font-size:11px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="card">
+    <div class="header">
+      <h1>Session in 30 Minutes</h1>
+      <p>MindNest Therapy Platform</p>
+      <span class="badge">Instant Join Reminder</span>
+    </div>
+
+    <div class="body">
+      <p class="intro">
+        Hi <strong>{{ recipient_name }}</strong>, your session with <strong>{{ other_name }}</strong>
+        starts in about <strong>30 minutes</strong>. Use the secure join link below to open the session directly.
+      </p>
+
+      <div class="info-card">
+        <div class="info-row">
+          <span class="info-label">{{ recipient == 'patient' ? 'Therapist' : 'Patient' }}</span>
+          <span class="info-value">{{ other_name }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Date</span>
+          <span class="info-value">{{ session_date }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Start time</span>
+          <span class="info-value">{{ session_time }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Duration</span>
+          <span class="info-value">{{ session.durationMinutes }} minutes</span>
+        </div>
+      </div>
+
+      <div class="countdown">
+        <strong>Starting at {{ session_time }}</strong>
+        Join from a quiet place and make sure your connection is stable before the session begins.
+      </div>
+
+      <div class="join-box">
+        {% if qr_available and (qr_image_data_uri|default('') or qr_image_url) %}
+          <p class="join-title">Scan to Join Instantly</p>
+          <p class="join-sub">Use your phone camera to open the secure session join page.</p>
+          <div class="qr-wrap">
+            <img src="{{ qr_code_data_uri(session_url) }}" alt="Scan to join your therapy session" width="220" height="220">
+          </div>
+        {% else %}
+          <p class="join-title">Your Join Link Is Ready</p>
+          <p class="join-sub">QR generation was unavailable for this reminder, so we included the direct join button below.</p>
+        {% endif %}
+
+        <a class="cta" href="{{ session_url }}">Open Session Join Page</a>
+        <p class="link-copy"><a href="{{ qr_image_url }}">Open QR code image</a></p>
+        <p class="link-copy">{{ session_url }}</p>
+      </div>
+
+      <div class="note">
+        The join page will guide you to the live Jitsi call when the session window is open.
+        If you are not logged in yet, you will be asked to sign in first and then returned to the session.
+      </div>
+    </div>
+
+    <div class="footer">
+      This is an automated reminder from MindNest. Please do not reply to this email.
+    </div>
+  </div>
+</div>
+</body>
+</html>

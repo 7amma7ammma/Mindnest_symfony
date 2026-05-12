@@ -1,0 +1,694 @@
+{{ form_start(form, {attr: {class: 'content-form spacious-form', novalidate: 'novalidate', 'data-journal-form': 'true', 'data-symfony-validation-only': 'true', 'data-turbo': 'false'}}) }}
+    {% set form_submitted = form.vars.submitted ?? false %}
+
+    <div class="form-errors" style="color: #dc2626; background-color: #fef2f2; border: {{ form_submitted and not form.vars.valid ? '1px solid #dc2626' : '0' }}; padding: {{ form_submitted and not form.vars.valid ? '12px' : '0' }}; margin-bottom: 16px; border-radius: 8px; font-weight: 500;">{{ form_errors(form) }}</div>
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            {{ form_label(form.title) }}
+            {{ form_widget(form.title, {
+                attr: {
+                    'data-journal-field': 'title',
+                    style: (form_submitted and not form.title.vars.valid)
+                        ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                        : ''
+                }
+            }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.title) }}</div>
+            <div class="form-errors" data-client-error-for="title" style="display: none; color: #dc2626; font-size: 0.875rem; margin-top: 4px;"></div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.moodPreset) }}
+            {{ form_widget(form.moodPreset, {
+                attr: {
+                    'data-journal-field': 'mood',
+                    style: (form_submitted and not form.moodPreset.vars.valid)
+                        ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                        : ''
+                }
+            }) }}
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.moodPreset) }}</div>
+            <div class="form-errors" data-client-error-for="mood" style="display: none; color: #dc2626; font-size: 0.875rem; margin-top: 4px;"></div>
+        </div>
+
+        <div class="form-field">
+            {{ form_label(form.date) }}
+            <div class="date-picker-container">
+                {{ form_widget(form.date, {
+                    attr: {
+                        'data-date-picker': 'true',
+                        'data-journal-field': 'date',
+                        style: (form_submitted and not form.date.vars.valid)
+                            ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                            : ''
+                    }
+                }) }}
+            </div>
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.date) }}</div>
+            <div class="form-errors" data-client-error-for="date" style="display: none; color: #dc2626; font-size: 0.875rem; margin-top: 4px;"></div>
+        </div>
+
+        <div class="form-field form-field-wide" style="position: relative;">
+            {{ form_label(form.content) }}
+
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+                <button type="button" id="voice-journal-toggle" class="btn-secondary">Start voice journal</button>
+                <button type="button" id="voice-journal-clear" class="btn-secondary" style="display: none;">Clear transcript note</button>
+                <span id="voice-journal-status" style="font-size: 0.92em; color: #666;">Use voice dictation or record a note to transcribe into your journal.</span>
+            </div>
+
+            <div id="voice-journal-preview" style="display: none; margin-bottom: 12px; padding: 14px 16px; border-radius: 10px; background: linear-gradient(135deg, #f9fafb 0%, #eef2ff 100%); border: 1px solid #dbe4ff;">
+                <div style="font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: #4f46e5; font-weight: 700; margin-bottom: 6px;">Transcript status</div>
+                <div id="voice-journal-preview-text" style="font-size: 0.95em; color: #334155; line-height: 1.55;"></div>
+            </div>
+
+            <div id="journal-content-autocomplete" style="position: relative;">
+                {{ form_widget(form.content, {
+                    attr: {
+                        'data-journal-field': 'content',
+                        style: (form_submitted and not form.content.vars.valid)
+                            ? 'border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);'
+                        : ''
+                    }
+                }) }}
+                <ul id="journal-suggestions" style="
+                    position: absolute;
+                    top: 100%;
+                    left: 0;
+                    right: 0;
+                    background: white;
+                    border: 1px solid #ddd;
+                    border-top: none;
+                    list-style: none;
+                    margin: 0;
+                    padding: 0;
+                    max-height: 250px;
+                    overflow-y: auto;
+                    display: none;
+                    z-index: 1000;
+                    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                "></ul>
+            </div>
+            <div class="form-errors" style="color: #dc2626; font-size: 0.875rem; margin-top: 4px;">{{ form_errors(form.content) }}</div>
+            <div class="form-errors" data-client-error-for="content" style="display: none; color: #dc2626; font-size: 0.875rem; margin-top: 4px;"></div>
+        </div>
+    </div>
+
+    <div class="therapy-form-actions">
+        <a class="btn-secondary" href="{{ path('front_journal_index') }}">Cancel</a>
+        <button class="btn-primary" type="submit">{{ submit_label|default('Save entry') }}</button>
+    </div>
+{{ form_end(form) }}
+
+<script type="module">
+    import flatpickr from 'flatpickr';
+    import 'flatpickr/dist/flatpickr.min.css';
+</script>
+
+<script>
+    (function () {
+        function stripBrowserValidationAttributes(form) {
+            form.querySelectorAll('input, textarea, select').forEach(function (field) {
+                ['required', 'pattern', 'min', 'max', 'minlength', 'maxlength', 'step'].forEach(function (attributeName) {
+                    field.removeAttribute(attributeName);
+                });
+            });
+        }
+
+        function pickSupportedRecordingType() {
+            // Not needed for speech recognition, but keeping for compatibility
+            return { mimeType: 'audio/webm;codecs=opus', extension: 'webm' };
+        }
+
+        function initJournalForm() {
+            const form = document.querySelector('[data-journal-form]');
+            if (!form || form.dataset.jsInitialized === 'true') {
+                return;
+            }
+
+            form.dataset.jsInitialized = 'true';
+            stripBrowserValidationAttributes(form);
+
+            // Initialize date picker
+            const dateInput = form.querySelector('input[data-date-picker]');
+            if (dateInput && window.flatpickr) {
+                try {
+                    flatpickr(dateInput, {
+                        enableTime: true,
+                        dateFormat: 'Y-m-d H:i',
+                        time_24hr: true,
+                        defaultDate: dateInput.value || new Date(),
+                        allowInput: true,
+                        clickOpens: true,
+                        minuteIncrement: 1,
+                        altInput: false
+                    });
+                    console.log('Date picker initialized');
+                } catch (error) {
+                    console.error('Error initializing date picker:', error);
+                }
+            } else {
+                console.warn('Date picker not initialized: flatpickr not available or date input not found');
+            }
+
+            const contentTextarea = form.querySelector('textarea[id*="content"]');
+            const titleInput = form.querySelector('[data-journal-field="title"]');
+            const moodInput = form.querySelector('[data-journal-field="mood"]');
+            const dateInputField = form.querySelector('[data-journal-field="date"]');
+            const suggestionsList = document.getElementById('journal-suggestions');
+            const voiceToggle = document.getElementById('voice-journal-toggle');
+            const voiceClear = document.getElementById('voice-journal-clear');
+            const voiceStatus = document.getElementById('voice-journal-status');
+            const voicePreview = document.getElementById('voice-journal-preview');
+            const voicePreviewText = document.getElementById('voice-journal-preview-text');
+        let currentSuggestions = [];
+        let selectedSuggestionIndex = -1;
+        let latestSuggestionRequest = 0;
+        let isListening = false;
+        let recognition = null;
+        let finalTranscript = '';
+        let interimTranscript = '';
+
+        if (!contentTextarea || !titleInput || !moodInput || !dateInputField || !suggestionsList || !voiceToggle || !voiceClear || !voiceStatus || !voicePreview || !voicePreviewText) {
+            return;
+        }
+
+        const clientErrors = {
+            title: form.querySelector('[data-client-error-for="title"]'),
+            mood: form.querySelector('[data-client-error-for="mood"]'),
+            date: form.querySelector('[data-client-error-for="date"]'),
+            content: form.querySelector('[data-client-error-for="content"]')
+        };
+
+        function setFieldState(field, errorNode, message) {
+            if (!field || !errorNode) {
+                return;
+            }
+
+            if (message) {
+                field.style.borderColor = '#dc2626';
+                field.style.boxShadow = '0 0 0 3px rgba(220, 38, 38, 0.12)';
+                errorNode.textContent = message;
+                errorNode.style.display = 'block';
+            } else {
+                field.style.borderColor = '';
+                field.style.boxShadow = '';
+                errorNode.textContent = '';
+                errorNode.style.display = 'none';
+            }
+        }
+
+        function validateTitle() {
+            const value = titleInput.value.trim();
+
+            if (!value) {
+                setFieldState(titleInput, clientErrors.title, 'Title is required.');
+                return false;
+            }
+
+            if (value.length < 3) {
+                setFieldState(titleInput, clientErrors.title, 'Title must be at least 3 characters long.');
+                return false;
+            }
+
+            setFieldState(titleInput, clientErrors.title, '');
+            return true;
+        }
+
+        function validateMood() {
+            if (!moodInput.value.trim()) {
+                setFieldState(moodInput, clientErrors.mood, 'Please select a mood.');
+                return false;
+            }
+
+            setFieldState(moodInput, clientErrors.mood, '');
+            return true;
+        }
+
+        function validateDate() {
+            const value = dateInputField.value.trim();
+            const isValidDate = value !== '' && !Number.isNaN(Date.parse(value.replace(' ', 'T')));
+
+            if (!value) {
+                setFieldState(dateInputField, clientErrors.date, 'Date is required.');
+                return false;
+            }
+
+            if (!isValidDate) {
+                setFieldState(dateInputField, clientErrors.date, 'Please enter a valid date and time in the format YYYY-MM-DD HH:MM.');
+                return false;
+            }
+
+            setFieldState(dateInputField, clientErrors.date, '');
+            return true;
+        }
+
+        function validateContent() {
+            const value = contentTextarea.value.trim();
+
+            if (!value) {
+                setFieldState(contentTextarea, clientErrors.content, 'Content is required.');
+                return false;
+            }
+
+            if (value.length < 5) {
+                setFieldState(contentTextarea, clientErrors.content, 'Content must be at least 5 characters long.');
+                return false;
+            }
+
+            setFieldState(contentTextarea, clientErrors.content, '');
+            return true;
+        }
+
+        function validateAllFields() {
+            const results = [
+                validateTitle(),
+                validateMood(),
+                validateDate(),
+                validateContent()
+            ];
+
+            return results.every(function (result) {
+                return result;
+            });
+        }
+
+        titleInput.addEventListener('input', validateTitle);
+        titleInput.addEventListener('blur', validateTitle);
+        moodInput.addEventListener('change', validateMood);
+        dateInputField.addEventListener('input', validateDate);
+        dateInputField.addEventListener('blur', validateDate);
+        contentTextarea.addEventListener('input', validateContent);
+        contentTextarea.addEventListener('blur', validateContent);
+
+        form.addEventListener('submit', function (event) {
+            if (!validateAllFields()) {
+                event.preventDefault();
+            }
+        });
+
+        function debounce(func, wait) {
+            let timeout;
+
+            return function executedFunction() {
+                const args = arguments;
+                const later = function () {
+                    clearTimeout(timeout);
+                    func.apply(null, args);
+                };
+
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        async function fetchSuggestions(query) {
+            const requestId = ++latestSuggestionRequest;
+
+            if (!query || query.length < 2) {
+                currentSuggestions = [];
+                suggestionsList.innerHTML = '';
+                suggestionsList.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await fetch(`{{ path('front_journal_autocomplete') }}?q=${encodeURIComponent(query)}`, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await response.json();
+
+                if (requestId !== latestSuggestionRequest) {
+                    return;
+                }
+
+                if (Array.isArray(data) && data.length > 0) {
+                    currentSuggestions = data;
+                    renderSuggestions(data);
+                } else {
+                    currentSuggestions = [];
+                    suggestionsList.innerHTML = '';
+                    suggestionsList.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Autocomplete error:', error);
+                currentSuggestions = [];
+                suggestionsList.innerHTML = '';
+                suggestionsList.style.display = 'none';
+            }
+        }
+
+        function renderSuggestions(suggestions) {
+            suggestionsList.innerHTML = '';
+
+            suggestions.forEach(function (suggestion) {
+                const item = document.createElement('li');
+                item.style.cssText = [
+                    'padding: 10px 12px',
+                    'cursor: pointer',
+                    'border-bottom: 1px solid #eee',
+                    'font-size: 0.9em',
+                    'color: #333',
+                    'transition: background-color 0.2s',
+                    'display: flex',
+                    'justify-content: space-between',
+                    'align-items: center'
+                ].join(';');
+
+                const wordSpan = document.createElement('span');
+                wordSpan.textContent = suggestion.text;
+                wordSpan.style.fontWeight = '500';
+
+                item.appendChild(wordSpan);
+
+                if (suggestion.count) {
+                    const countSpan = document.createElement('span');
+                    countSpan.textContent = suggestion.count;
+                    countSpan.style.cssText = [
+                        'background: #e8f5e9',
+                        'color: #2e7d32',
+                        'padding: 2px 8px',
+                        'border-radius: 3px',
+                        'font-size: 0.85em',
+                        'margin-left: 10px'
+                    ].join(';');
+                    item.appendChild(countSpan);
+                }
+
+                item.addEventListener('mouseenter', function () {
+                    item.style.backgroundColor = '#f0f0f0';
+                });
+
+                item.addEventListener('mouseleave', function () {
+                    item.style.backgroundColor = 'white';
+                });
+
+                item.addEventListener('click', function () {
+                    insertSuggestion(suggestion.text);
+                });
+
+                suggestionsList.appendChild(item);
+            });
+
+            suggestionsList.style.display = 'block';
+            selectedSuggestionIndex = -1;
+        }
+
+        function insertSuggestion(text) {
+            const cursorPos = contentTextarea.selectionStart;
+            const currentText = contentTextarea.value;
+            let wordStart = cursorPos - 1;
+            let wordEnd = cursorPos;
+
+            while (wordStart >= 0 && /[a-zA-Z0-9'-]/.test(currentText[wordStart])) {
+                wordStart--;
+            }
+            wordStart++;
+
+            while (wordEnd < currentText.length && /[a-zA-Z0-9'-]/.test(currentText[wordEnd])) {
+                wordEnd++;
+            }
+
+            const beforeWord = currentText.substring(0, wordStart);
+            const afterWord = currentText.substring(wordEnd);
+
+            contentTextarea.value = beforeWord + text + afterWord;
+            contentTextarea.selectionStart = wordStart + text.length;
+            contentTextarea.selectionEnd = wordStart + text.length;
+            suggestionsList.innerHTML = '';
+            suggestionsList.style.display = 'none';
+            contentTextarea.focus();
+        }
+
+        function getCurrentWord() {
+            const cursorPos = contentTextarea.selectionStart;
+            const value = contentTextarea.value;
+
+            // If cursor is at the beginning or after whitespace, no word to complete
+            if (cursorPos === 0 || /\s$/.test(value.substring(0, cursorPos))) {
+                return '';
+            }
+
+            let wordStart = cursorPos - 1;
+
+            // Find the start of the current word
+            while (wordStart >= 0 && /[a-zA-Z0-9'-]/.test(value[wordStart])) {
+                wordStart--;
+            }
+            wordStart++;
+
+            const word = value.substring(wordStart, cursorPos).toLowerCase().trim();
+
+            // Only suggest if we have at least 2 characters and cursor is in a word
+            return (word.length >= 2 && wordStart < cursorPos) ? word : '';
+        }
+
+        const debouncedFetch = debounce(function () {
+            const word = getCurrentWord();
+            if (word) {
+                fetchSuggestions(word);
+            } else {
+                currentSuggestions = [];
+                suggestionsList.innerHTML = '';
+                suggestionsList.style.display = 'none';
+            }
+        }, 300);
+
+        contentTextarea.addEventListener('input', debouncedFetch);
+        contentTextarea.addEventListener('keyup', function(event) {
+            // Also trigger on arrow keys, space, etc. to update suggestions
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === ' ') {
+                debouncedFetch();
+            }
+        });
+
+        contentTextarea.addEventListener('keydown', function (event) {
+            if (suggestionsList.style.display === 'none' || currentSuggestions.length === 0) {
+                return;
+            }
+
+            const items = suggestionsList.querySelectorAll('li');
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                selectedSuggestionIndex = Math.min(selectedSuggestionIndex + 1, items.length - 1);
+                updateHighlight(items);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                selectedSuggestionIndex = Math.max(selectedSuggestionIndex - 1, -1);
+                updateHighlight(items);
+            } else if (event.key === 'Enter' && selectedSuggestionIndex >= 0) {
+                event.preventDefault();
+                insertSuggestion(currentSuggestions[selectedSuggestionIndex].text);
+            } else if (event.key === 'Escape') {
+                suggestionsList.innerHTML = '';
+                suggestionsList.style.display = 'none';
+            }
+        });
+
+        function updateHighlight(items) {
+            items.forEach(function (item, index) {
+                if (index === selectedSuggestionIndex) {
+                    item.style.backgroundColor = '#e8f5e9';
+                    item.style.fontWeight = '500';
+                } else {
+                    item.style.backgroundColor = 'white';
+                    item.style.fontWeight = 'normal';
+                }
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (event.target !== contentTextarea && !suggestionsList.contains(event.target)) {
+                suggestionsList.style.display = 'none';
+            }
+        });
+
+        function setVoiceIdle(message) {
+            isListening = false;
+            voiceToggle.textContent = 'Start voice journal';
+            voiceStatus.textContent = message;
+        }
+
+        function insertTranscriptAtCursor(text) {
+            const start = contentTextarea.selectionStart ?? contentTextarea.value.length;
+            const end = contentTextarea.selectionEnd ?? contentTextarea.value.length;
+            const before = contentTextarea.value.slice(0, start);
+            const after = contentTextarea.value.slice(end);
+            const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+            const needsTrailingSpace = after.length > 0 && !/^\s/.test(after);
+            const insertion = `${needsLeadingSpace ? ' ' : ''}${text.trim()}${needsTrailingSpace ? ' ' : ''}`;
+
+            contentTextarea.value = before + insertion + after;
+            const caret = before.length + insertion.length;
+            contentTextarea.selectionStart = caret;
+            contentTextarea.selectionEnd = caret;
+            contentTextarea.focus();
+            contentTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        async function checkMicrophonePermission() {
+            try {
+                const result = await navigator.permissions.query({ name: 'microphone' });
+                console.log('Microphone permission:', result.state);
+                return result.state === 'granted';
+            } catch (error) {
+                console.log('Could not check microphone permission:', error);
+                // Fallback: try to get user media
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop());
+                    return true;
+                } catch (mediaError) {
+                    console.log('Microphone access test failed:', mediaError);
+                    return false;
+                }
+            }
+        }
+
+        async function startSpeechRecognition() {
+            // Check microphone permission first
+            const hasPermission = await checkMicrophonePermission();
+            if (!hasPermission) {
+                throw new Error('Microphone access is required for voice journaling. Please allow microphone access in your browser settings.');
+            }
+
+            // Check for browser support
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                throw new Error('Speech recognition is not supported in this browser. Please use Chrome, Edge, or Safari.');
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US'; // You can make this configurable
+
+            finalTranscript = '';
+            interimTranscript = '';
+
+            recognition.onstart = function() {
+                isListening = true;
+                voiceToggle.textContent = 'Stop voice journal';
+                voiceStatus.textContent = 'Listening... Speak into your microphone.';
+                voicePreview.style.display = 'block';
+                voicePreviewText.textContent = 'Listening...';
+                voiceClear.style.display = 'inline-flex';
+                console.log('Speech recognition started');
+            };
+
+            recognition.onresult = function(event) {
+                console.log('Speech recognition result received', event);
+                interimTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                        console.log('Final transcript added:', transcript);
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                // Update preview with both final and interim results
+                const displayText = finalTranscript + (interimTranscript ? ' ' + interimTranscript : '');
+                voicePreviewText.textContent = displayText || 'Listening...';
+                voiceStatus.textContent = 'Listening... (' + finalTranscript.split(' ').length + ' words)';
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event);
+                let errorMessage = 'Speech recognition error: ' + event.error;
+                if (event.error === 'not-allowed') {
+                    errorMessage = 'Microphone access denied. Please allow microphone access and try again. Check your browser settings.';
+                } else if (event.error === 'no-speech') {
+                    errorMessage = 'No speech detected. Please speak louder or closer to the microphone.';
+                } else if (event.error === 'network') {
+                    errorMessage = 'Network error during speech recognition. Check your internet connection.';
+                } else if (event.error === 'audio-capture') {
+                    errorMessage = 'Audio capture failed. Please check your microphone and try again.';
+                } else if (event.error === 'service-not-allowed') {
+                    errorMessage = 'Speech recognition service not allowed. Please check your browser settings.';
+                }
+
+                voicePreview.style.display = 'block';
+                voicePreviewText.textContent = errorMessage;
+                setVoiceIdle(errorMessage);
+            };
+
+            recognition.onend = function() {
+                console.log('Speech recognition ended');
+                isListening = false;
+                voiceToggle.textContent = 'Start voice journal';
+
+                if (finalTranscript.trim()) {
+                    insertTranscriptAtCursor(finalTranscript.trim());
+                    voicePreviewText.textContent = 'Transcript added: "' + finalTranscript.trim() + '"';
+                    voiceStatus.textContent = 'Voice journal complete. Transcript added to your entry.';
+                } else {
+                    voicePreviewText.textContent = 'No speech was detected.';
+                    voiceStatus.textContent = 'No speech detected. Try speaking louder or closer to the microphone.';
+                }
+
+                recognition = null;
+            };
+
+            try {
+                recognition.start();
+                console.log('Speech recognition start() called');
+            } catch (error) {
+                console.error('Error starting speech recognition:', error);
+                throw error;
+            }
+        }
+
+        const supportsSpeechRecognition = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+        if (!supportsSpeechRecognition) {
+            voiceToggle.disabled = true;
+            voiceToggle.textContent = 'Voice unavailable';
+            voiceStatus.textContent = 'Voice journaling requires Chrome, Edge, or Safari browser.';
+            return;
+        }
+
+            voiceToggle.addEventListener('click', async function () {
+                if (isListening && recognition) {
+                    recognition.stop();
+                    return;
+                }
+
+                try {
+                    // Check microphone permission before starting
+                    const hasPermission = await checkMicrophonePermission();
+                    if (!hasPermission) {
+                        voicePreview.style.display = 'block';
+                        voicePreviewText.textContent = 'Microphone access is required. Please allow microphone access in your browser and try again.';
+                        setVoiceIdle('Microphone access required');
+                        return;
+                    }
+
+                    finalTranscript = '';
+                    interimTranscript = '';
+                    await startSpeechRecognition();
+                } catch (error) {
+                    voicePreview.style.display = 'block';
+                    voicePreviewText.textContent = error.message || 'Voice recognition could not start.';
+                    setVoiceIdle(error.message || 'Voice recognition could not start.');
+                }
+            });
+
+        voiceClear.addEventListener('click', function () {
+            voicePreview.style.display = 'none';
+            voicePreviewText.textContent = '';
+            voiceClear.style.display = 'none';
+            voiceStatus.textContent = 'Transcript note cleared. You can record again.';
+        });
+        }
+
+        initJournalForm();
+        document.addEventListener('turbo:load', initJournalForm);
+    }());
+</script>

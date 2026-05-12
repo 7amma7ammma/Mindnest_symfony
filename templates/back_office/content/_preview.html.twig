@@ -1,0 +1,71 @@
+<aside class="preview-card" id="preview-card" data-selected-id="{{ selectedContent ? selectedContent.id : '' }}">
+    {% if selectedContent %}
+        <div class="preview-media" id="preview-media">
+            <div class="preview-placeholder" id="preview-placeholder" style="{{ selectedContent.imageUrl ? 'display:none;' : 'display:grid;' }}">Preview</div>
+            <img id="preview-image" src="{{ selectedContent.imageUrl ?: '' }}" alt="{{ selectedContent.title }}" style="{{ selectedContent.imageUrl ? 'display:block;' : 'display:none;' }}">
+        </div>
+        <div class="preview-meta" id="preview-meta">{{ selectedContent.type }} | {{ selectedContent.category ?: 'General' }} | {{ selectedContent.createdAt ? selectedContent.createdAt|date('d M Y H:i') : 'Unknown date' }}</div>
+        <h2 class="preview-title" id="preview-title">{{ selectedContent.title }}</h2>
+        <div class="preview-pills">
+            <span class="preview-pill" id="preview-score">Score {{ selectedContent.score }}</span>
+            <span class="preview-pill" id="preview-comments">{{ selectedContent.comments|length }} comments</span>
+        </div>
+        <div class="preview-description" id="preview-description">{{ selectedContent.description ?: 'No description provided yet.' }}</div>
+        <div class="action-cluster">
+            <a class="btn-primary btn-icon" id="preview-edit" href="{{ path('back_content_edit', {'id': selectedContent.id}) }}" title="Update selected content" aria-label="Update selected content">&#9999;&#65039;</a>
+            {% if selectedContent.sourceUrl %}
+                <a class="btn-soft" id="preview-source" href="{{ selectedContent.sourceUrl }}" target="_blank">Source link</a>
+            {% else %}
+                <span class="btn-soft" id="preview-source" style="pointer-events:none; opacity:.55;">No source link</span>
+            {% endif %}
+        </div>
+
+        <div class="preview-comments-block">
+            <div class="preview-comments-toolbar">
+                <div>
+                    <h3 class="panel-title">Comments</h3>
+                    <p class="panel-subtitle">Review, filter, and approve feedback for the selected post without leaving the preview pane.</p>
+                </div>
+
+                <div class="preview-comment-filters">
+                    <div class="field field-search">
+                        <label for="preview-comment-search">Search</label>
+                        <input id="preview-comment-search" type="text" placeholder="Search comment text or moderation note...">
+                    </div>
+
+                    <div class="field field-compact">
+                        <label for="preview-comment-status">Status</label>
+                        <select id="preview-comment-status">
+                            <option value="all">All</option>
+                            <option value="flagged">Needs approval</option>
+                            <option value="approved">Approved</option>
+                        </select>
+                    </div>
+
+                    <div class="field field-compact">
+                        <label for="preview-comment-sentiment">Sentiment</label>
+                        <select id="preview-comment-sentiment">
+                            <option value="all">All</option>
+                            <option value="positive">Positive</option>
+                            <option value="neutral">Neutral</option>
+                            <option value="negative">Negative</option>
+                        </select>
+                    </div>
+
+                    <div class="field field-compact">
+                        <label for="preview-comment-sort">Sort</label>
+                        <select id="preview-comment-sort">
+                            <option value="newest">Newest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="top">Top score</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-comments-list" id="preview-comments-list"></div>
+        </div>
+    {% else %}
+        <div class="empty-block">Select content from the table to preview it here.</div>
+    {% endif %}
+</aside>

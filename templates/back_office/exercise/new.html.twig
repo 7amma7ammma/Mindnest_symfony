@@ -1,0 +1,35 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Create Exercise | MindNest{% endblock %}
+{% block back_title %}Create an exercise{% endblock %}
+{% block back_subtitle %}Add a guided exercise and connect it to a coaching plan.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Exercise editor</h2>
+                    <p class="panel-subtitle">Create an exercise and attach it to a coaching plan.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/exercise/_form.html.twig' with {form: form, button_label: 'Create exercise'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Exercise tips</h2>
+                    <p class="panel-subtitle">Keep each exercise specific and practical.</p>
+                </div>
+            </div>
+
+            <ul class="tips-list">
+                <li>Choose the plan before saving.</li>
+                <li>Use duration in minutes.</li>
+                <li>Match the difficulty to the effort needed.</li>
+            </ul>
+        </aside>
+    </section>
+{% endblock %}

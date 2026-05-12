@@ -1,0 +1,37 @@
+{% extends 'back_office/base.html.twig' %}
+
+{% block title %}Edit Coaching Plan | MindNest{% endblock %}
+{% block back_title %}Update coaching plan #{{ plan.planId }}{% endblock %}
+{% block back_subtitle %}Refine the plan and keep its exercise collection intact.{% endblock %}
+
+{% block body %}
+    <section class="editor-grid">
+        <article class="form-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Update plan #{{ plan.planId }}</h2>
+                    <p class="panel-subtitle">Adjust the plan details while keeping its current exercises attached.</p>
+                </div>
+            </div>
+
+            {% include 'back_office/coaching_plan/_form.html.twig' with {form: form, button_label: 'Update plan'} %}
+        </article>
+
+        <aside class="tips-card">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Current snapshot</h2>
+                    <p class="panel-subtitle">Quick reminders while you edit.</p>
+                </div>
+            </div>
+
+            <div class="comment-summary">
+                <div class="preview-pill">User #{{ plan.userId }}</div>
+                <div class="preview-pill">{{ plan.exercises|length }} exercises</div>
+                <div class="preview-pill">{{ planImage ? 'Image ready' : 'No image' }}</div>
+                <div class="tip-text">{{ plan.description ?: 'No description provided yet.' }}</div>
+                <a class="btn-soft" href="{{ path('front_coaching_plan_show', {'planId': plan.planId}) }}">Preview in FrontOffice</a>
+            </div>
+        </aside>
+    </section>
+{% endblock %}

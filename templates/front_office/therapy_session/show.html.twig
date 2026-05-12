@@ -1,0 +1,582 @@
+{% extends 'front_office/base.html.twig' %}
+
+{% block title %}Session Details{% endblock %}
+
+{% block body %}
+    <section class="detail-layout">
+        <article class="detail-card">
+            <div class="detail-top-actions">
+                <a href="{{ path('front_session_index') }}" class="btn-secondary">Back to Sessions</a>
+
+                {% if session.sessionStatus == 'Scheduled' %}
+                    <a href="{{ path('front_session_edit_patient', {id: session.id}) }}" class="btn-soft">
+                        Reschedule
+                    </a>
+                    <button type="button" class="btn-danger" id="open-cancel-modal">
+                        Cancel Session
+                    </button>
+                    <button type="button" class="btn-video" id="open-video-modal"
+                            data-room="therapysession-{{ session.id }}-{{ session.sessionDate ? session.sessionDate|date('Ymd') : 'room' }}"
+                            data-name="{{ session.patient ? session.patient.name : 'Patient' }}"
+                            data-session-date="{{ session.sessionDate ? session.sessionDate|date('Y-m-d\\TH:i:s') : '' }}"
+                              data-duration="{{ session.durationMinutes }}">
+                        ðŸ“¹ Join Video Call
+                    </button>
+    {% set minsUntilOpen = session.minutesUntilWaitingRoomOpens(30) %}
+    {% if session.waitingRoomWindowOpen(30) %}
+        {# Waiting room is open â€” show the button #}
+        <a href="{{ path('front_waiting_room', {id: session.id}) }}"
+           class="btn-waiting-room"
+           target="_blank"
+           rel="noopener noreferrer"
+           title="Enter your virtual waiting room while you wait for your session">
+            ðŸŽ® Enter Waiting Room
+        </a>
+    {% elseif minsUntilOpen is not null and minsUntilOpen > 0 %}
+        {# Not open yet â€” show greyed out with countdown #}
+        <span class="btn-waiting-room btn-waiting-room--disabled"
+              title="Opens {{ minsUntilOpen }} minute(s) before your session">
+            ðŸŽ® Waiting Room opens in {{ minsUntilOpen }} min
+        </span>
+    {% endif %}
+
+                {% endif %}
+
+                {% if session.sessionStatus == 'Completed' %}
+                    <a href="{{ path('front_session_pdf', {id: session.id}) }}" class="btn-soft btn-pdf"
+                       title="Download session report as PDF">
+                        ðŸ“„ Download PDF Report
+                    </a>
+                {% endif %}
+
+                {% if session.sessionStatus in ['Cancelled', 'Missed'] %}
+                    <a href="{{ path('front_session_new', {reschedule_from: session.id}) }}" class="btn-primary">
+                        Book Replacement Session
+                    </a>
+                {% endif %}
+            </div>
+
+            {% if session.sessionStatus == 'Scheduled' %}
+                {% include 'front_office/therapy_session/_countdown_banner.html.twig' with {
+                    session: session,
+                    label: 'Next session with ' ~ (session.psychologist ? session.psychologist.name : 'your therapist'),
+                    prefix: 'Next session in'
+                } only %}
+            {% endif %}
+
+            <span class="hero-kicker">Therapy Session</span>
+            <h1 class="hero-title">
+                {{ session.psychologist ? 'Session with ' ~ session.psychologist.name : 'Session details' }}
+            </h1>
+            <div class="detail-stats">
+                <span class="meta-pill">{{ session.sessionStatus }}</span>
+                <span class="meta-pill">{{ session.durationMinutes }} minutes</span>
+                <span class="meta-pill">
+                    {{ session.sessionDate ? session.sessionDate|date('d M Y Â· H:i') : 'No date' }}
+                </span>
+            </div>
+
+            <div class="detail-body">
+                {{ session.sessionNotes ?: 'No notes were added for this session.' }}
+            </div>
+
+            {% if session.sessionStatus in ['Cancelled', 'Missed'] and session.cancelReason %}
+                <div style="margin-top:1rem;padding:.75rem 1rem;background:#fee2e2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;">
+                    <strong>Cancellation reason:</strong> {{ session.displayCancelReason }}
+                </div>
+            {% endif %}
+
+            {% if session.sessionStatus in ['Cancelled', 'Missed'] %}
+                <div style="margin-top:1rem;">
+                    <a href="{{ path('front_session_new', {reschedule_from: session.id}) }}" class="btn-primary">Choose a new time</a>
+                </div>
+            {% endif %}
+
+            <div class="detail-votes">
+                <ul class="side-list">
+                    <li>
+                        <span>Patient</span>
+                        <strong class="side-value">{{ session.patient ? session.patient.name : 'Unknown' }}</strong>
+                    </li>
+                    <li>
+                        <span>Booked on</span>
+                        <strong class="side-value">{{ session.createdAt ? session.createdAt|date('d M Y') : 'Unknown' }}</strong>
+                    </li>
+                    {% if session.rescheduledFrom is defined and session.rescheduledFrom %}
+                        <li>
+                            <span>Originally scheduled</span>
+                            <strong class="side-value">{{ session.rescheduledFrom|date('d M Y Â· H:i') }}</strong>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </article>
+
+        <aside class="detail-side">
+            <section class="comment-form-card">
+                <h2 class="section-title">Session Snapshot</h2>
+                <p class="side-text">
+                    Track the appointment: therapist, timing, notes, and feedback available after completion.
+                </p>
+                <ul class="side-list">
+                    <li><span>Status</span><strong class="side-value">{{ session.sessionStatus }}</strong></li>
+                    <li><span>Therapist</span><strong class="side-value">{{ session.psychologist ? session.psychologist.name : 'Unknown' }}</strong></li>
+                    <li><span>Date &amp; Time</span><strong class="side-value">{{ session.sessionDate ? session.sessionDate|date('d M Y Â· H:i') : 'No date' }}</strong></li>
+                    <li><span>Duration</span><strong class="side-value">{{ session.durationMinutes }} min</strong></li>
+                    {% if price_tnd is defined %}
+                    <li>
+                        <span>Session price</span>
+                        <strong class="side-value">
+                            {{ price_tnd|number_format(2) }} TND
+                            {% if price_conversions is defined and price_conversions is not empty %}
+                                <small style="font-weight:400;color:#6b7280;display:block;">
+                                    {% if price_conversions.USD is defined %}${{ price_conversions.USD|number_format(2) }} USD{% endif %}
+                                    {% if price_conversions.EUR is defined %} â€¢ â‚¬{{ price_conversions.EUR|number_format(2) }} EUR{% endif %}
+                                    {% if price_conversions.GBP is defined %} â€¢ Â£{{ price_conversions.GBP|number_format(2) }} GBP{% endif %}
+                                </small>
+                            {% endif %}
+                        </strong>
+                    </li>
+                    {% endif %}
+                </ul>
+            </section>
+
+            <section id="session-feedback" class="comment-form-card">
+                <h2 class="section-title">Session Feedback</h2>
+
+                {% if session.sessionStatus == 'Completed' %}
+                    <div style="margin-bottom:1rem;">
+                        <a href="{{ path('front_session_pdf', {id: session.id}) }}" class="btn-soft btn-pdf"
+                           style="width:100%;justify-content:center;display:inline-flex;gap:.4rem;">
+                            ðŸ“„ Download PDF Report
+                        </a>
+                    </div>
+
+                    {% if feedback %}
+                        <p class="side-text">You already shared your reflection for this completed session.</p>
+                        <ul class="side-list">
+                            <li>
+                                <span>Rating</span>
+                                <strong class="side-value">
+                                    {{ feedback.rating is not null ? feedback.rating ~ '/5' : 'Not rated' }}
+                                </strong>
+                            </li>
+                            <li>
+                                <span>Submitted</span>
+                                <strong class="side-value">
+                                    {{ feedback.feedbackDate ? feedback.feedbackDate|date('d M Y') : 'Recently' }}
+                                </strong>
+                            </li>
+                            {% if feedback.sentiment %}
+                            <li>
+                                <span>Sentiment</span>
+                                <strong class="side-value">
+                                    <span class="sentiment-badge sentiment-{{ feedback.sentiment|lower }}">
+                                        {{ feedback.sentiment }}
+                                        {% if feedback.sentimentScore %}
+                                            ({{ (feedback.sentimentScore * 100)|round }}%)
+                                        {% endif %}
+                                    </span>
+                                </strong>
+                            </li>
+                            {% endif %}
+                        </ul>
+
+                        {% if feedback.rating is not null %}
+                            <div class="feedback-stars-row feedback-stars-display">
+                                {% for star in 1..5 %}
+                                    <span class="rating-star-symbol {{ star <= feedback.rating ? 'is-filled' : '' }}">&#9733;</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="detail-body">{{ feedback.comment ?: 'No written feedback was added.' }}</div>
+
+                        <div class="detail-top-actions">
+                            <a href="{{ path('front_feedback_edit', {id: feedback.id}) }}" class="btn-soft">Edit Feedback</a>
+                            <form method="post" action="{{ path('front_feedback_delete', {id: feedback.id}) }}"
+                                  style="display:inline;" onsubmit="return confirm('Delete this feedback?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_feedback_' ~ feedback.id) }}">
+                                <button type="submit" class="btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <p class="side-text">This session is completed â€” you can now leave feedback.</p>
+                        <a href="{{ path('front_feedback_new', {session: session.id}) }}" class="btn-primary">Add Feedback</a>
+                    {% endif %}
+
+                {% else %}
+                    <p class="side-text">Feedback becomes available once the session is completed.</p>
+                    <ul class="side-list">
+                        <li><span>Current status</span><strong class="side-value">{{ session.sessionStatus }}</strong></li>
+                        <li>
+                            <span>Next step</span>
+                            <strong class="side-value">
+                                {{ session.sessionStatus == 'Scheduled'
+                                    ? 'Attend or edit / cancel before it starts'
+                                    : 'Come back after completion' }}
+                            </strong>
+                        </li>
+                    </ul>
+
+                    {% if session.sessionStatus in ['Cancelled', 'Missed'] %}
+                        <a href="{{ path('front_session_new', {reschedule_from: session.id}) }}" class="btn-primary">Book Replacement Session</a>
+                    {% endif %}
+                {% endif %}
+            </section>
+        </aside>
+    </section>
+
+    {# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       CANCEL MODAL â€” display:none by default, JS opens it
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• #}
+    {% if session.sessionStatus == 'Scheduled' %}
+    <div id="cancel-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cancel-modal-title"
+         style="display:none;position:fixed;inset:0;z-index:900;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:1rem;">
+
+        <div style="background:#fff;border-radius:12px;padding:2rem;width:100%;max-width:480px;box-shadow:0 8px 32px rgba(0,0,0,.18);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+                <h2 id="cancel-modal-title" style="margin:0;font-size:1.15rem;">Cancel this session</h2>
+                <button id="close-cancel-modal" type="button" aria-label="Close"
+                        style="background:none;border:none;font-size:1.4rem;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+
+            <form method="post" action="{{ path('front_session_cancel', {id: session.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel_session_' ~ session.id) }}">
+
+                <div style="margin-bottom:1rem;">
+                    <label for="cancel_reason" style="display:block;font-weight:600;margin-bottom:.4rem;">
+                        Reason for cancellation <span style="color:#dc2626;">*</span>
+                    </label>
+                    <select id="cancel_reason" name="cancel_reason" required
+                            style="width:100%;padding:.5rem .75rem;border:1px solid #d1d5db;border-radius:8px;font-size:.95rem;">
+                        <option value="" disabled selected>Select a reasonâ€¦</option>
+                        {% for label, value in constant('App\\Entity\\TherapySession::CANCEL_REASONS') %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="custom-reason-group" style="display:none;margin-bottom:1rem;">
+                    <label for="cancel_reason_custom" style="display:block;font-weight:600;margin-bottom:.4rem;">
+                        Please describe your reason
+                    </label>
+                    <textarea id="cancel_reason_custom" name="cancel_reason_custom"
+                              rows="3" maxlength="255" placeholder="Tell us a bit moreâ€¦"
+                              style="width:100%;padding:.5rem .75rem;border:1px solid #d1d5db;border-radius:8px;font-size:.95rem;resize:vertical;"></textarea>
+                </div>
+
+                <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;">
+                    <button type="button" id="close-cancel-modal-footer" class="btn-secondary">Keep session</button>
+                    <button type="submit" class="btn-danger">Confirm cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# â”€â”€ Video call modal â”€â”€ #}
+    <div id="video-modal"
+         style="display:none;position:fixed;inset:0;z-index:1000;flex-direction:column;background:#000;padding:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#1a1a2e;padding:.6rem 1rem;color:#fff;">
+            <span style="font-weight:600;">ðŸ“¹ MindNest Video Call â€” Session #{{ session.id }}</span>
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <span id="video-call-timer" style="font-family:monospace;font-size:.95rem;color:#93c5fd;"></span>
+                <button id="close-video-modal" type="button"
+                        style="background:#dc2626;border:none;color:#fff;padding:.35rem .9rem;border-radius:6px;cursor:pointer;font-weight:600;">
+                    End Call
+                </button>
+            </div>
+        </div>
+        <div id="jitsi-container" style="flex:1;width:100%;height:calc(100vh - 50px);"></div>
+    </div>
+
+    <div id="video-not-available"
+         style="display:none;position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:1rem;">
+        <div style="background:#fff;border-radius:12px;padding:2rem 2.5rem;max-width:420px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.18);">
+            <div style="font-size:2.5rem;margin-bottom:1rem;">ðŸ•</div>
+            <h2 style="margin:0 0 .75rem;font-size:1.15rem;" id="not-available-title">Call not available yet</h2>
+            <p style="color:#6b7280;margin:0 0 1.5rem;" id="not-available-msg"></p>
+            <button type="button" id="close-not-available" class="btn-secondary">Got it</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <style>
+    .btn-video { display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1rem;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:.875rem;font-weight:600;cursor:pointer;transition:background .15s; }
+    .btn-video:hover { background:#1d4ed8; }
+    .btn-pdf { display:inline-flex;align-items:center;gap:.4rem;text-decoration:none;transition:background .15s,border-color .15s; }
+    .btn-pdf:hover { background:#f0fdf4;border-color:#16a34a;color:#15803d; }
+    .sentiment-badge { display:inline-block;padding:2px 10px;border-radius:12px;font-size:.8rem;font-weight:700; }
+    .sentiment-positive { background:#d1fae5;color:#065f46; }
+    .sentiment-negative { background:#fee2e2;color:#991b1b; }
+    .sentiment-neutral  { background:#f3f4f6;color:#374151; }
+    .sentiment-mixed    { background:#fef9c3;color:#713f12; }
+    .btn-waiting-room {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem 1rem;
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity .15s, transform .1s;
+}
+.btn-waiting-room:hover { opacity: .88; transform: translateY(-1px); }
+
+.btn-waiting-room--disabled {
+    background: #e5e7eb;
+    color: #9ca3af;
+    cursor: not-allowed;
+    font-size: .8rem;
+}
+
+    </style>
+
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script>
+    (function () {
+
+        // â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function show(el) { if (el) { el.style.display = 'flex'; } }
+        function hide(el) { if (el) { el.style.display = 'none';  } }
+
+        // â”€â”€ Cancel modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        const openBtn   = document.getElementById('open-cancel-modal');
+        const modal     = document.getElementById('cancel-modal');
+        const closeBtns = [
+            document.getElementById('close-cancel-modal'),
+            document.getElementById('close-cancel-modal-footer'),
+        ];
+        const select    = document.getElementById('cancel_reason');
+        const customGrp = document.getElementById('custom-reason-group');
+        const customInp = document.getElementById('cancel_reason_custom');
+
+        // Ensure modal is hidden on load
+        hide(modal);
+
+        if (openBtn && modal) {
+            const openModal  = () => { show(modal); document.body.style.overflow = 'hidden'; select && select.focus(); };
+            const closeModal = () => { hide(modal); document.body.style.overflow = ''; };
+            const shouldOpenOnLoad = new URLSearchParams(window.location.search).get('openCancel') === '1';
+
+            openBtn.addEventListener('click', openModal);
+            closeBtns.forEach(btn => btn && btn.addEventListener('click', closeModal));
+            modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && modal.style.display !== 'none') closeModal();
+            });
+
+            select && select.addEventListener('change', () => {
+                const isOther = select.value === 'other';
+                customGrp.style.display = isOther ? 'block' : 'none';
+                customInp.required = isOther;
+                if (isOther) customInp.focus();
+            });
+
+            if (shouldOpenOnLoad) {
+                openModal();
+            }
+        }
+
+        // â”€â”€ Video call modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        const videoBtn        = document.getElementById('open-video-modal');
+        const videoModal      = document.getElementById('video-modal');
+        const notAvailableBox = document.getElementById('video-not-available');
+        const jitsiContainer  = document.getElementById('jitsi-container');
+        const closeVideoBtn   = document.getElementById('close-video-modal');
+        const closeNotAvail   = document.getElementById('close-not-available');
+        const timerEl         = document.getElementById('video-call-timer');
+
+        // Ensure all modals hidden on load
+        hide(videoModal);
+        hide(notAvailableBox);
+
+        if (!videoBtn) return;
+
+        const ROOM_NAME    = videoBtn.dataset.room;
+        const DISPLAY_NAME = videoBtn.dataset.name;
+        const SESSION_DATE = new Date(videoBtn.dataset.sessionDate);
+        const DURATION_MS  = parseInt(videoBtn.dataset.duration, 10) * 60 * 1000;
+        const AUTO_JOIN    = new URLSearchParams(window.location.search).get('autoJoin') === '1';
+
+        let jitsiApi   = null;
+        let callTimer  = null;
+        let statusPoll = null;
+
+        // â”€â”€ Exact session window: start â†’ start + duration (no grace) â”€â”€â”€â”€â”€â”€â”€â”€
+        const isCallAvailable = () => {
+            const now   = Date.now();
+            const start = SESSION_DATE.getTime();
+            const end   = start + DURATION_MS;
+            return now >= start && now <= end;
+        };
+
+        // â”€â”€ Notify server this user joined â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function notifyJoined() {
+            fetch('{{ path('video_call_start', {id: session.id}) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ _csrf: '{{ csrf_token('video_call_' ~ session.id) }}' }),
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok && data.both_joined) {
+                    showBothJoinedNotice();
+                } else if (data.ok && !data.both_joined) {
+                    startStatusPolling();
+                } else if (!data.ok) {
+                    console.warn('[MindNest] Join rejected:', data.error);
+                }
+            })
+            .catch(err => console.warn('[MindNest] Could not notify join:', err));
+        }
+
+        // â”€â”€ Poll every 5s until both participants have joined â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function startStatusPolling() {
+            if (statusPoll) return;
+            statusPoll = setInterval(() => {
+                fetch('{{ path('video_call_start', {id: session.id}) }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ _csrf: '{{ csrf_token('video_call_' ~ session.id) }}' }),
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.both_joined || data.status === 'Completed') {
+                        clearInterval(statusPoll);
+                        statusPoll = null;
+                        showBothJoinedNotice();
+                    }
+                })
+                .catch(() => {});
+            }, 5000);
+        }
+
+        // â”€â”€ Green banner + reload after 3s â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function showBothJoinedNotice() {
+            const notice = document.createElement('div');
+            notice.style.cssText = 'position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;padding:.5rem 1.25rem;border-radius:8px;font-weight:600;font-size:.9rem;z-index:9999;white-space:nowrap;';
+            notice.textContent = 'Both participants joined. Session marked Completed.';
+            videoModal.style.position = 'relative';
+            videoModal.appendChild(notice);
+            setTimeout(() => window.location.reload(), 3000);
+        }
+
+        function openDirectFallbackRoom() {
+            const roomUrl = 'https://meet.jit.si/' + encodeURIComponent(ROOM_NAME);
+            window.open(roomUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function openVideoCall() {
+            show(videoModal);
+            videoModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            if (jitsiApi) return;
+
+            if (typeof window.JitsiMeetExternalAPI !== 'function') {
+                closeVideoCall();
+                openDirectFallbackRoom();
+                return;
+            }
+
+            try {
+                jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
+                    roomName: ROOM_NAME,
+                    parentNode: jitsiContainer,
+                    width: '100%', height: '100%',
+                    userInfo: { displayName: DISPLAY_NAME },
+                    configOverwrite: {
+                        startWithAudioMuted: false,
+                        startWithVideoMuted: false,
+                        disableDeepLinking: true,
+                        prejoinPageEnabled: false,
+                    },
+                    interfaceConfigOverwrite: {
+                        SHOW_JITSI_WATERMARK: false,
+                        TOOLBAR_BUTTONS: ['microphone','camera','desktop','fullscreen','fodeviceselection','hangup','chat','raisehand','videoquality','tileview','settings'],
+                    },
+                });
+            } catch (error) {
+                console.warn('[MindNest] Embedded Jitsi failed, opening fallback room.', error);
+                closeVideoCall();
+                openDirectFallbackRoom();
+                return;
+            }
+
+            const callStart = Date.now();
+
+            jitsiApi.addEventListener('videoConferenceJoined', () => {
+                notifyJoined();
+
+                callTimer = setInterval(() => {
+                    const e = Date.now() - callStart;
+                    const m = Math.floor(e / 60000);
+                    const s = Math.floor((e % 60000) / 1000);
+                    timerEl.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+                }, 1000);
+            });
+
+            jitsiApi.addEventListener('readyToClose', closeVideoCall);
+        }
+
+        function closeVideoCall() {
+            if (jitsiApi)   { jitsiApi.dispose(); jitsiApi = null; }
+            if (callTimer)  { clearInterval(callTimer); callTimer = null; }
+            if (statusPoll) { clearInterval(statusPoll); statusPoll = null; }
+            if (timerEl)    timerEl.textContent = '';
+            hide(videoModal);
+            document.body.style.overflow = '';
+        }
+
+        function showVideoAvailabilityMessage() {
+            if (!isCallAvailable()) {
+                const now   = Date.now();
+                const start = SESSION_DATE.getTime();
+                if (now < start) {
+                    const mins = Math.ceil((start - now) / 60000);
+                    document.getElementById('not-available-title').textContent = 'Session has not started yet';
+                    document.getElementById('not-available-msg').textContent   =
+                        `The call will be available in ${mins} minute${mins !== 1 ? 's' : ''}, at the session start time.`;
+                } else {
+                    document.getElementById('not-available-title').textContent = 'Session time has passed';
+                    document.getElementById('not-available-msg').textContent   =
+                        'The session window has ended. If both participants did not join, it will be marked Missed automatically.';
+                }
+                show(notAvailableBox);
+                return false;
+            }
+            return true;
+        }
+
+        videoBtn.addEventListener('click', () => {
+            if (!showVideoAvailabilityMessage()) {
+                return;
+            }
+            openVideoCall();
+        });
+
+        closeVideoBtn && closeVideoBtn.addEventListener('click', closeVideoCall);
+        closeNotAvail && closeNotAvail.addEventListener('click', () => hide(notAvailableBox));
+
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (videoModal      && videoModal.style.display      !== 'none') closeVideoCall();
+            if (notAvailableBox && notAvailableBox.style.display !== 'none') hide(notAvailableBox);
+        });
+
+        if (AUTO_JOIN && showVideoAvailabilityMessage()) {
+            openVideoCall();
+        }
+
+    })();
+    </script>
+
+{% endblock %}
